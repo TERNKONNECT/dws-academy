@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import PaystackFeeNote from "@/components/PaystackFeeNote";
-import BankTransferSection from "@/components/BankTransferSection";
+import PayByTransfer from "@/components/PayByTransfer";
 import { Link } from "react-router-dom";
 import { Check } from "lucide-react";
 import MainLayout from "@/components/layouts/MainLayout";
@@ -191,7 +191,9 @@ const Join = () => {
             ))}
           </div>
 
-          <BankTransferSection plans={plans} />
+          <div id="pay-by-transfer" className="mt-8 max-w-xl">
+            <PayByTransfer scope={{ kind: "programme", plans }} />
+          </div>
 
           <div className="mt-14 grid gap-10 lg:grid-cols-2">
             <div>

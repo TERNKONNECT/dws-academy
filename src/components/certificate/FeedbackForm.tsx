@@ -33,7 +33,18 @@ const READY: { value: ReadyForMore; label: string }[] = [
  * 22 December 2026): a star rating, three guided questions, "ready for more?" and an
  * optional note. Everything except the note is required.
  */
-const FeedbackForm = ({ courseId, courseName, onDone }: { courseId: string; courseName: string; onDone: () => void }) => {
+const FeedbackForm = ({
+  courseId,
+  courseName,
+  onDone,
+  compact = false,
+}: {
+  courseId: string;
+  courseName: string;
+  onDone: (input: FeedbackInput) => void;
+  /** On the course page: a shorter heading, inside the reviews section. */
+  compact?: boolean;
+}) => {
   const [form, setForm] = useState<FeedbackInput>({
     rating: 0,
     mostUseful: "",
@@ -58,7 +69,7 @@ const FeedbackForm = ({ courseId, courseName, onDone }: { courseId: string; cour
     setSaving(true);
     try {
       await feedbackApi.give(courseId, form);
-      onDone();
+      onDone(form);
     } catch (err) {
       setError((err as { response?: { data?: { error?: string } } })?.response?.data?.error || "Something went wrong. Please try again.");
       setSaving(false);
@@ -68,11 +79,17 @@ const FeedbackForm = ({ courseId, courseName, onDone }: { courseId: string; cour
   return (
     <form onSubmit={submit} className="mx-auto max-w-2xl space-y-7 rounded-3xl border border-border bg-card p-6 md:p-8">
       <div>
-        <p className="text-sm font-bold text-amber-700 dark:text-primary">Well done on finishing the class</p>
-        <h1 className="mt-1 text-2xl font-extrabold leading-tight md:text-3xl">
-          Tell us how {courseName} went, then get your certificate
-        </h1>
-        <p className="mt-2 text-muted-foreground">It takes about two minutes, and it helps us make every class better.</p>
+        <p className="text-sm font-bold text-amber-700 dark:text-primary">Well done on finishing {compact ? "this course" : "the class"}</p>
+        {compact ? (
+          <h3 className="mt-1 text-xl font-extrabold leading-tight">Leave your review to unlock your certificate</h3>
+        ) : (
+          <h1 className="mt-1 text-2xl font-extrabold leading-tight md:text-3xl">
+            Tell us how {courseName} went, then get your certificate
+          </h1>
+        )}
+        <p className="mt-2 text-muted-foreground">
+          It takes about two minutes. Your certificate is ready as soon as you send it.
+        </p>
       </div>
 
       <fieldset>
@@ -148,7 +165,7 @@ const FeedbackForm = ({ courseId, courseName, onDone }: { courseId: string; cour
 
       {error && <p className="font-semibold text-destructive">{error}</p>}
       <Button type="submit" size="lg" disabled={saving} className="h-auto w-full whitespace-normal py-3 sm:w-auto">
-        {saving ? "Sending…" : "Send feedback and get my certificate"}
+        {saving ? "Sending…" : compact ? "Send my review" : "Send feedback and get my certificate"}
       </Button>
     </form>
   );

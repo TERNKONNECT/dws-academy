@@ -1,4 +1,6 @@
 import { useState } from "react";
+import PayByTransfer from "@/components/PayByTransfer";
+import PaystackFeeNote from "@/components/PaystackFeeNote";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { errorMessage } from "@/lib/utils";
@@ -167,7 +169,9 @@ const BookPreorder = () => {
                 "Complete payment"
               )}
             </Button>
+            <PaystackFeeNote className="text-center" />
           </form>
+          <PayByTransfer scope={{ kind: "book" }} className="mt-6" />
         </div>
       </div>
     </MainLayout>

@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
 import { rememberAfterLogin } from "@/lib/afterLogin";
 import PaystackFeeNote from "@/components/PaystackFeeNote";
+import PayByTransfer from "@/components/PayByTransfer";
+import FeedbackForm from "@/components/certificate/FeedbackForm";
+import { feedbackApi } from "@/api/feedback";
 import { errorMessage } from "@/lib/utils";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -48,10 +51,9 @@ const CourseDetail = () => {
   const [reviews, setReviews] = useState<CourseReview[]>([]);
   const [avgRating, setAvgRating] = useState(0);
   const [totalReviews, setTotalReviews] = useState(0);
-  const [userRating, setUserRating] = useState(0);
-  const [userComment, setUserComment] = useState("");
-  const [submittingReview, setSubmittingReview] = useState(false);
   const [hasReviewed, setHasReviewed] = useState(false);
+  // null while checking; the review form shows only to finished learners who have not given feedback.
+  const [feedbackGiven, setFeedbackGiven] = useState<boolean | null>(null);
   const [checkingOut, setCheckingOut] = useState(false);
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -106,6 +108,13 @@ const CourseDetail = () => {
   const progressPct =
     totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
   const hasCompleted = enrollment?.isCompleted ?? false;
+  useEffect(() => {
+    if (!id || !isAuthenticated || !hasCompleted) return;
+    feedbackApi
+      .mine(id)
+      .then((r) => setFeedbackGiven(Boolean(r.feedback)))
+      .catch(() => setFeedbackGiven(null));
+  }, [id, isAuthenticated, hasCompleted]);
   const isPaid = course?.pricingType === "paid" && Number(course?.price || 0) > 0;
 
   // Back from sign-up and log-in (?start=1): open a free class straight away, enrolling first.
@@ -205,30 +214,6 @@ const CourseDetail = () => {
     }
   };
 
-  const handleSubmitReview = async () => {
-    if (!id || userRating === 0) return;
-    setSubmittingReview(true);
-    try {
-      await api.submitReview(id, userRating, userComment);
-      toast({
-        title: "Review submitted!",
-        description: "Thank you for your feedback.",
-      });
-      setHasReviewed(true);
-      const data = await api.getCourseReviews(id);
-      setReviews(data.reviews ?? []);
-      setAvgRating(data.avgRating ?? 0);
-      setTotalReviews(data.totalReviews ?? 0);
-    } catch (err: unknown) {
-      toast({
-        title: "Error",
-        description: errorMessage(err, "Failed to submit review"),
-        variant: "destructive",
-      });
-    } finally {
-      setSubmittingReview(false);
-    }
-  };
 
   const toggleModule = (moduleId: string) => {
     setExpandedModules((prev) =>
@@ -397,6 +382,7 @@ const CourseDetail = () => {
                       : "Full lifetime access"}
                   </p>
                   {isPaid && <PaystackFeeNote className="text-center" />}
+                  {isPaid && !enrolled && <PayByTransfer scope={{ kind: "course", course }} />}
                   {info && (
                     <p className="border-t border-border pt-3 text-center text-[13px] text-muted-foreground">
                       Or get all 11 modules with live virtual classes and mentorship in the{" "}
@@ -535,41 +521,31 @@ const CourseDetail = () => {
               )}
             </h2>
 
-            {isAuthenticated && hasCompleted && !hasReviewed && (
-              <Card className="mb-6 border-primary/20 bg-primary/5">
-                <CardContent className="p-5 space-y-3">
-                  <p className="font-medium text-sm">
-                    You completed this course! Leave a review:
-                  </p>
-                  <div className="flex gap-1">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <button key={s} onClick={() => setUserRating(s)}>
-                        <Star
-                          className={`h-7 w-7 transition-colors ${
-                            s <= userRating
-                              ? "fill-primary text-primary"
-                              : "text-muted-foreground hover:text-primary"
-                          }`}
-                        />
-                      </button>
-                    ))}
-                  </div>
-                  <textarea
-                    className="w-full border rounded-lg p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary"
-                    rows={3}
-                    placeholder="Share your experience with this course..."
-                    value={userComment}
-                    onChange={(e) => setUserComment(e.target.value)}
-                  />
-                  <Button
-                    className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold border-0 rounded-full"
-                    onClick={handleSubmitReview}
-                    disabled={submittingReview || userRating === 0}
-                  >
-                    {submittingReview ? "Submitting..." : "Submit Review"}
-                  </Button>
-                </CardContent>
-              </Card>
+            {isAuthenticated && hasCompleted && feedbackGiven === false && id && (
+              <div className="mb-6">
+                <FeedbackForm
+                  compact
+                  courseId={id}
+                  courseName={course.title}
+                  onDone={async (input) => {
+                    setFeedbackGiven(true);
+                    // The rating also shows in the public reviews, with their optional comment.
+                    if (!hasReviewed) {
+                      try {
+                        await api.submitReview(id, input.rating, input.comments || input.mostUseful);
+                        setHasReviewed(true);
+                        const data = await api.getCourseReviews(id);
+                        setReviews(data.reviews ?? []);
+                        setAvgRating(data.avgRating ?? 0);
+                        setTotalReviews(data.totalReviews ?? 0);
+                      } catch {
+                        /* the feedback is saved; the public review is a bonus */
+                      }
+                    }
+                    toast({ title: "Thank you!", description: "Your certificate is ready in My Learning." });
+                  }}
+                />
+              </div>
             )}
 
             {isAuthenticated && hasReviewed && (

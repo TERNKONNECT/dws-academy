@@ -10,6 +10,7 @@ import {
   X,
   Lock,
   Trophy,
+  Award,
   BookOpenCheck,
   Mic,
   MicOff,
@@ -753,7 +754,21 @@ const CourseLearning = () => {
                 <p className="text-muted-foreground">
                   You've completed all lessons in this course.
                 </p>
-                {course.modules.some((m) => m.quizId) && (
+                {enrollment?.isCompleted ? (
+                  <div className="space-y-2">
+                    <Link to={`/certificate/${courseId}`}>
+                      <Button
+                        size="lg"
+                        className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold border-0 rounded-full"
+                      >
+                        <Award className="mr-2 h-5 w-5" /> Get my certificate
+                      </Button>
+                    </Link>
+                    <p className="text-sm text-muted-foreground">
+                      Share a quick review first, then your certificate is ready to save.
+                    </p>
+                  </div>
+                ) : course.modules.some((m) => m.quizId) && (
                   <Button
                     className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold border-0 rounded-full"
                     size="lg"
