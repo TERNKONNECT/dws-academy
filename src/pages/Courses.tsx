@@ -1,338 +1,312 @@
 import { useState, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
-import { Search, SlidersHorizontal, Star } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Link, useSearchParams } from "react-router-dom";
+import { Search } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 import MainLayout from "@/components/layouts/MainLayout";
-import CourseCard from "@/components/CourseCard";
+import SponsorCode from "@/components/SponsorCode";
 import { api } from "@/services/api";
 import type { Course } from "@/types";
-import SponsorCode from "@/components/SponsorCode";
+import { FACULTIES } from "@/lib/faculties";
+import { COMING_SOON_MODULES, isFreeClassTitle, lessonTotal, moduleContentFor } from "@/lib/moduleContent";
+import { plural } from "@/lib/plural";
 
-const RATING_THRESHOLDS = [4, 3, 2, 1];
+const naira = (n: number) => `₦${Math.round(n).toLocaleString("en-NG")}`;
 
-const FilterSidebar = ({
-  categoryCounts,
-  selectedCategory,
-  onToggleCategory,
-  ratingCounts,
-  minRating,
-  onToggleRating,
-  onClear,
-  hasActiveFilters,
-  showHeading = true,
-}: {
-  categoryCounts: [string, number][];
-  selectedCategory: string;
-  onToggleCategory: (cat: string) => void;
-  ratingCounts: Record<number, number>;
-  minRating: number;
-  onToggleRating: (threshold: number) => void;
-  onClear: () => void;
-  hasActiveFilters: boolean;
-  showHeading?: boolean;
-}) => (
-  <div className="space-y-6">
-    {showHeading && (
-      <div className="flex items-center justify-between">
-        <h2 className="font-bold">Filters</h2>
-        {hasActiveFilters && (
-          <Button variant="link" className="h-auto p-0 text-sm" onClick={onClear}>
-            Clear all
-          </Button>
-        )}
-      </div>
-    )}
+/** Faculty filters: the faculties that have courses, then Free. */
+const FILTERS = [
+  ...FACULTIES.filter((f) => f.modules.length > 0).map((f) => f.title),
+  "Free class",
+];
 
-    {RATING_THRESHOLDS.some((t) => ratingCounts[t] > 0) && (
-      <div className="space-y-3">
-        <h3 className="text-sm font-semibold text-muted-foreground">Ratings</h3>
-        <div className="space-y-2.5">
-          {RATING_THRESHOLDS.filter((t) => ratingCounts[t] > 0).map((threshold) => (
-            <label
-              key={threshold}
-              className="flex cursor-pointer items-center gap-2.5 text-sm"
-            >
-              <Checkbox
-                checked={minRating === threshold}
-                onCheckedChange={() => onToggleRating(threshold)}
-              />
-              <span className="flex items-center gap-0.5">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Star
-                    key={i}
-                    className={`h-3.5 w-3.5 ${
-                      i < threshold
-                        ? "fill-primary text-primary"
-                        : "fill-none text-muted-foreground/40"
-                    }`}
-                  />
-                ))}
-              </span>
-              <span>
-                {threshold} & up ({ratingCounts[threshold]})
-              </span>
-            </label>
-          ))}
+const CourseTile = ({ course }: { course: Course }) => {
+  const n = course.programmeModule ?? null;
+  const info = moduleContentFor(course.title, n);
+  const lessons = lessonTotal(
+    course.modules.reduce((sum, m) => sum + m.lessons.length, 0),
+    info,
+  );
+  const soon = n != null && COMING_SOON_MODULES.includes(n);
+  const free = course.pricingType !== "paid";
+  return (
+    <article className="group flex flex-col overflow-hidden rounded-[20px] border border-[#E7E4DC] bg-white transition-shadow hover:shadow-lg">
+      <Link to={`/courses/${course.id}`} className="relative block aspect-[16/10] bg-[#141414]" tabIndex={-1} aria-hidden="true">
+        <img
+          src={course.thumbnail}
+          alt=""
+          loading="lazy"
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          onError={(e) => (e.currentTarget.style.visibility = "hidden")}
+        />
+        <span className="absolute bottom-3 left-3 rounded-full bg-black/70 px-2.5 py-1 text-[11.5px] font-extrabold tracking-[0.14em] text-primary">
+          {n ? `MODULE ${n}` : "FREE CLASS"}
+        </span>
+        <span
+          className={`absolute right-3 top-3 rounded-full px-2.5 py-1 text-[12px] font-extrabold text-[#141414] ${
+            soon ? "bg-[#E7E4DC]" : "bg-primary"
+          }`}
+        >
+          {soon ? "Coming soon" : free ? "Free" : "Available"}
+        </span>
+      </Link>
+      <div className="flex flex-1 flex-col gap-2 p-[18px]">
+        <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-[#7A5A00]">{course.category}</p>
+        <h3 className="text-[18px] font-extrabold leading-snug text-[#141414]">
+          <Link to={`/courses/${course.id}`} className="hover:underline">
+            {course.title}
+          </Link>
+        </h3>
+        <p className="text-[13.5px] text-[#5C5A55]">
+          {[
+            lessons > 0 ? plural(lessons, "lesson") : "",
+            course.modules.some((m) => m.quizId) || n ? "quiz" : "",
+            "certificate",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+        <div className="mt-auto flex items-center justify-between pt-2.5">
+          <span className="text-[18px] font-black text-[#141414]">{free ? "Free" : naira(course.price)}</span>
+          <Link
+            to={`/courses/${course.id}`}
+            className="border-b-2 border-primary text-[14px] font-extrabold text-[#141414]"
+            aria-label={`View course: ${course.title}`}
+          >
+            View course
+          </Link>
         </div>
       </div>
-    )}
-
-    {categoryCounts.length > 0 && (
-      <div className="space-y-3">
-        <h3 className="text-sm font-semibold text-muted-foreground">Category</h3>
-        <div className="space-y-2.5">
-          {categoryCounts.map(([category, count]) => (
-            <label
-              key={category}
-              className="flex cursor-pointer items-center gap-2.5 text-sm"
-            >
-              <Checkbox
-                checked={selectedCategory === category}
-                onCheckedChange={() => onToggleCategory(category)}
-              />
-              <span>
-                {category} ({count})
-              </span>
-            </label>
-          ))}
-        </div>
-      </div>
-    )}
-  </div>
-);
+    </article>
+  );
+};
 
 const Courses = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [allCourses, setAllCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState(searchParams.get("q") || "");
-  const [selectedCategory, setSelectedCategory] = useState(
-    searchParams.get("category") || "",
-  );
-  const [minRating, setMinRating] = useState(
-    Number(searchParams.get("rating")) || 0,
-  );
+  const [category, setCategory] = useState(searchParams.get("category") || "");
 
   useEffect(() => {
     setLoading(true);
     api
       .getCourses()
       .then(setAllCourses)
+      .catch(() => setAllCourses([]))
       .finally(() => setLoading(false));
   }, []);
 
-  const updateParams = (next: {
-    q?: string;
-    category?: string;
-    rating?: number;
-  }) => {
-    const params = new URLSearchParams();
+  // Keep ?code= (sponsor codes) and set ?q= / ?category= for sharing a filtered list.
+  const updateParams = (next: { q?: string; category?: string }) => {
+    const params = new URLSearchParams(searchParams);
     const q = next.q ?? query;
-    const category = next.category ?? selectedCategory;
-    const rating = next.rating ?? minRating;
+    const cat = next.category ?? category;
     if (q) params.set("q", q);
-    if (category) params.set("category", category);
-    if (rating) params.set("rating", String(rating));
-    setSearchParams(params);
+    else params.delete("q");
+    if (cat) params.set("category", cat);
+    else params.delete("category");
+    setSearchParams(params, { replace: true });
   };
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    updateParams({});
-  };
-
-  const toggleCategory = (cat: string) => {
-    const next = selectedCategory === cat ? "" : cat;
-    setSelectedCategory(next);
-    updateParams({ category: next });
-  };
-
-  const toggleRating = (threshold: number) => {
-    const next = minRating === threshold ? 0 : threshold;
-    setMinRating(next);
-    updateParams({ rating: next });
-  };
-
-  const clearAllFilters = () => {
-    setQuery("");
-    setSelectedCategory("");
-    setMinRating(0);
-    setSearchParams({});
-  };
-
-  const categoryCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const c of allCourses) {
-      counts.set(c.category, (counts.get(c.category) || 0) + 1);
-    }
-    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
-  }, [allCourses]);
-
-  const ratingCounts = useMemo(() => {
-    const counts: Record<number, number> = {};
-    for (const threshold of RATING_THRESHOLDS) {
-      counts[threshold] = allCourses.filter((c) => c.rating >= threshold).length;
-    }
-    return counts;
-  }, [allCourses]);
-
+  const sorted = useMemo(
+    () =>
+      [...allCourses].sort(
+        (a, b) => (a.programmeModule ?? 99) - (b.programmeModule ?? 99) || a.title.localeCompare(b.title),
+      ),
+    [allCourses],
+  );
+  const freeClass = sorted.find((c) => isFreeClassTitle(c.title) && c.pricingType !== "paid");
   const courses = useMemo(() => {
-    let filtered = allCourses;
-    if (query) {
-      const q = query.toLowerCase();
-      filtered = filtered.filter(
+    let list = sorted;
+    const q = (searchParams.get("q") || "").trim().toLowerCase();
+    if (q) {
+      list = list.filter(
         (c) =>
           c.title.toLowerCase().includes(q) ||
           c.shortDescription.toLowerCase().includes(q) ||
-          c.instructor.name.toLowerCase().includes(q),
+          c.category.toLowerCase().includes(q),
       );
     }
-    if (selectedCategory) {
-      filtered = filtered.filter((c) => c.category === selectedCategory);
-    }
-    if (minRating) {
-      filtered = filtered.filter((c) => c.rating >= minRating);
-    }
-    return filtered;
-  }, [allCourses, query, selectedCategory, minRating]);
+    if (category) list = list.filter((c) => c.category === category);
+    return list;
+  }, [sorted, searchParams, category]);
+  const paid = sorted.filter((c) => c.pricingType === "paid");
+  const commonPrice = paid.length && paid.every((c) => c.price === paid[0].price) ? paid[0].price : 0;
+  const filters = FILTERS.filter((f) => sorted.some((c) => c.category === f));
 
-  const hasActiveFilters = Boolean(query || selectedCategory || minRating);
+  const chip = (label: string, value: string) => {
+    const on = category === value;
+    return (
+      <button
+        key={label}
+        type="button"
+        aria-pressed={on}
+        onClick={() => {
+          setCategory(value);
+          updateParams({ category: value });
+        }}
+        className={`rounded-full px-[18px] py-[11px] text-[14px] transition-colors ${
+          on
+            ? "bg-[#141414] font-bold text-white"
+            : "border border-[#DAD7CF] bg-white font-semibold text-[#141414] hover:border-[#141414]"
+        }`}
+      >
+        {label}
+      </button>
+    );
+  };
 
   return (
     <MainLayout>
-      <div className="container mx-auto px-4 py-8 md:py-12">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Explore Classes</h1>
-          <p className="text-muted-foreground">
-            Find the perfect course to advance your skills
-          </p>
-          <SponsorCode className="mt-3 max-w-xl" />
-        </div>
+      <div className="bg-[#F7F6F3] text-[#141414]">
+        <section className="bg-[#141414] text-white">
+          <div className="mx-auto flex max-w-[1200px] flex-col gap-[18px] px-6 pb-12 pt-14">
+            <p className="text-[13px] font-extrabold tracking-[0.2em] text-primary">COURSES · ONLINE, AT YOUR OWN PACE</p>
+            <h1 className="max-w-[760px] text-[34px] font-black leading-[1.06] tracking-[-0.03em] md:text-[48px]">
+              Learn the business of events, one course at a time.
+            </h1>
+            <p className="max-w-[640px] text-[17px] leading-relaxed text-[#D6D6D6] md:text-[18px]">
+              Self-paced video lessons, a quiz for each course and a certificate when you finish. Start free, or take
+              every course with the Hybrid Programme.
+            </p>
+            <form
+              role="search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                updateParams({});
+              }}
+              className="mt-1.5 flex max-w-[640px] flex-wrap gap-2.5"
+            >
+              <label htmlFor="course-search" className="sr-only">
+                Search courses
+              </label>
+              <div className="relative min-w-0 flex-[1_1_260px]">
+                <Search className="pointer-events-none absolute left-5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A877F]" aria-hidden="true" />
+                <input
+                  id="course-search"
+                  type="search"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    if (!e.target.value) updateParams({ q: "" });
+                  }}
+                  placeholder="Search: budgeting, décor, pricing, photography…"
+                  className="h-[52px] w-full rounded-full border-0 bg-white pl-12 pr-5 text-[16px] text-[#141414] outline-none focus-visible:ring-4 focus-visible:ring-primary/60"
+                />
+              </div>
+              <button
+                type="submit"
+                className="h-[52px] rounded-full bg-primary px-[26px] text-[15px] font-extrabold text-[#141414] hover:bg-primary/90"
+              >
+                Search
+              </button>
+            </form>
+          </div>
+        </section>
 
-        <div className="flex flex-col md:flex-row gap-4 mb-6">
-          <form onSubmit={handleSearch} className="flex-1 flex gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search courses..."
-                className="pl-9 rounded-full focus-visible:ring-primary"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-9 px-6 pb-16 pt-8">
+          <SponsorCode className="max-w-xl self-start" />
+          {filters.length > 1 && (
+            <div role="group" aria-label="Filter by faculty" className="flex flex-wrap gap-2.5">
+              {chip("All courses", "")}
+              {filters.map((f) => chip(f === "Free class" ? "Free" : f, f))}
             </div>
-            <Button type="submit" aria-label="Search">
-              <Search className="h-4 w-4 md:mr-2" aria-hidden="true" />
-              <span className="hidden md:inline">Search</span>
-            </Button>
-          </form>
+          )}
 
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button variant="outline" className="md:hidden">
-                <SlidersHorizontal className="h-4 w-4 mr-2" />
-                Filter
-                {hasActiveFilters && (
-                  <span className="ml-2 h-2 w-2 rounded-full bg-primary" />
-                )}
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="overflow-y-auto">
-              <SheetHeader className="mb-6 flex-row items-center justify-between space-y-0">
-                <SheetTitle>Filters</SheetTitle>
-                {hasActiveFilters && (
-                  <Button
-                    variant="link"
-                    className="h-auto p-0 text-sm mr-6"
-                    onClick={clearAllFilters}
-                  >
-                    Clear all
-                  </Button>
-                )}
-              </SheetHeader>
-              <FilterSidebar
-                categoryCounts={categoryCounts}
-                selectedCategory={selectedCategory}
-                onToggleCategory={toggleCategory}
-                ratingCounts={ratingCounts}
-                minRating={minRating}
-                onToggleRating={toggleRating}
-                onClear={clearAllFilters}
-                hasActiveFilters={hasActiveFilters}
-                showHeading={false}
+          {freeClass && !category && !searchParams.get("q") && (
+            <article className="flex flex-wrap overflow-hidden rounded-[28px] bg-primary">
+              <div className="flex flex-[1_1_420px] flex-col justify-center gap-3 p-7 md:p-9">
+                <p className="text-[12px] font-extrabold tracking-[0.2em]">START HERE · FREE</p>
+                <h2 className="text-[28px] font-black leading-tight md:text-[32px]">{freeClass.title}</h2>
+                <p className="max-w-[460px] text-[16px] leading-relaxed">
+                  {freeClass.modules[0]?.lessons[0]?.title
+                    ? `${freeClass.modules[0].lessons[0].title}. `
+                    : ""}
+                  One lesson, a certificate, and a taste of how we teach.
+                </p>
+                <Link
+                  to="/free-class"
+                  className="mt-1.5 self-start rounded-full bg-[#141414] px-[22px] py-[13px] text-[15px] font-extrabold text-white hover:bg-black"
+                >
+                  Start the free class
+                </Link>
+              </div>
+              <img
+                src="/soea-class-2026.jpg"
+                alt="SOEA learners smiling together in class"
+                className="h-[240px] min-w-0 flex-[1_1_380px] object-cover object-[50%_30%] md:h-[300px]"
+                onError={(e) => (e.currentTarget.style.display = "none")}
               />
-            </SheetContent>
-          </Sheet>
-        </div>
+            </article>
+          )}
 
-        <div className="flex flex-col md:flex-row gap-8">
-          <aside className="hidden md:block w-64 shrink-0">
-            <div className="sticky top-24">
-              <FilterSidebar
-                categoryCounts={categoryCounts}
-                selectedCategory={selectedCategory}
-                onToggleCategory={toggleCategory}
-                ratingCounts={ratingCounts}
-                minRating={minRating}
-                onToggleRating={toggleRating}
-                onClear={clearAllFilters}
-                hasActiveFilters={hasActiveFilters}
-              />
+          <section className="flex flex-col gap-[18px]" aria-labelledby="all-courses">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="all-courses" className="text-[26px] font-black">
+                {category ? (category === "Free class" ? "Free" : category) : "All courses"}
+              </h2>
+              {!loading && (
+                <p className="text-[14px] text-[#5C5A55]">
+                  {plural(courses.length, "course")}
+                  {commonPrice ? ` · ${naira(commonPrice)} each` : ""} · or all of them on the Hybrid Programme
+                </p>
+              )}
             </div>
-          </aside>
-
-          <div className="flex-1 min-w-0">
             {loading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-                {[1, 2, 3, 4, 5, 6].map((i) => (
-                  <Card key={i}>
-                    <Skeleton className="aspect-video" />
-                    <CardContent className="p-4 space-y-3">
-                      <Skeleton className="h-4 w-20" />
-                      <Skeleton className="h-5 w-full" />
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-5">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="overflow-hidden rounded-[20px] border border-[#E7E4DC] bg-white">
+                    <Skeleton className="aspect-[16/10] rounded-none" />
+                    <div className="space-y-2 p-[18px]">
                       <Skeleton className="h-3 w-32" />
-                    </CardContent>
-                  </Card>
+                      <Skeleton className="h-5 w-full" />
+                      <Skeleton className="h-3 w-40" />
+                    </div>
+                  </div>
                 ))}
               </div>
             ) : courses.length === 0 ? (
-              <div className="text-center py-20 space-y-4">
-                <Search className="h-12 w-12 text-muted-foreground mx-auto" />
-                <h3 className="text-lg font-semibold">No courses found</h3>
-                <p className="text-muted-foreground">
-                  Try adjusting your search or filters
-                </p>
-                <Button
-                  variant="outline"
-                  className="border-primary text-accent hover:bg-primary/10"
-                  onClick={clearAllFilters}
+              <div className="rounded-[20px] border border-[#E7E4DC] bg-white p-10 text-center">
+                <h3 className="text-lg font-bold">No courses found</h3>
+                <p className="mt-1 text-[#5C5A55]">Try another word, or see all courses.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery("");
+                    setCategory("");
+                    updateParams({ q: "", category: "" });
+                  }}
+                  className="mt-4 rounded-full bg-[#141414] px-5 py-2.5 text-[14px] font-bold text-white"
                 >
-                  Clear all filters
-                </Button>
+                  See all courses
+                </button>
               </div>
             ) : (
-              <>
-                <p className="text-sm text-muted-foreground mb-4">
-                  {courses.length} course{courses.length !== 1 ? "s" : ""} found
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-                  {courses.map((course) => (
-                    <CourseCard key={course.id} course={course} />
-                  ))}
-                </div>
-              </>
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-5">
+                {courses.map((c) => (
+                  <CourseTile key={c.id} course={c} />
+                ))}
+              </div>
             )}
-          </div>
+          </section>
+
+          <section className="flex flex-wrap items-center justify-between gap-6 rounded-[28px] bg-[#141414] p-7 text-white md:p-10">
+            <div className="flex flex-[1_1_420px] flex-col gap-2.5">
+              <p className="text-[12px] font-extrabold tracking-[0.2em] text-primary">BEST VALUE</p>
+              <h2 className="text-[26px] font-black leading-tight md:text-[30px]">
+                Take every course, plus live classes and mentorship
+              </h2>
+              <p className="text-[16px] leading-relaxed text-[#D6D6D6]">
+                Hybrid Programme: ₦350,000 for 3 months or ₦500,000 for 12 months, with monthly instalments. Classes begin
+                19 January 2027.
+              </p>
+            </div>
+            <Link
+              to="/join"
+              className="rounded-full bg-primary px-[26px] py-[15px] text-[16px] font-black text-[#141414] hover:bg-primary/90"
+            >
+              See the programmes
+            </Link>
+          </section>
         </div>
       </div>
     </MainLayout>

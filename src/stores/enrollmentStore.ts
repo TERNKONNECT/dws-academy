@@ -109,8 +109,13 @@ export const useEnrollmentStore = create<EnrollmentState>()((set, get) => ({
           quizAttempts: local?.quizAttempts ?? [],
         };
       });
-      set({ enrolledCourses: merged });
-      saveToStorage(uid, merged);
+      // Keep admin preview progress, which the server does not know about.
+      const previews = existing.filter(
+        (c) => c.previewOnly && !serverCourses.some((sc) => sc.courseId === c.courseId),
+      );
+      const all = [...merged, ...previews];
+      set({ enrolledCourses: all });
+      saveToStorage(uid, all);
     } catch {
       // Offline or the API is down. Keep whatever was cached rather than blanking
       // the learner's course list.
@@ -184,6 +189,7 @@ export const useEnrollmentStore = create<EnrollmentState>()((set, get) => ({
         completedModules: [],
         quizAttempts: [],
         isCompleted: false,
+        previewOnly: true,
       });
     }
 
@@ -191,6 +197,7 @@ export const useEnrollmentStore = create<EnrollmentState>()((set, get) => ({
 
     const uid = get().userId;
     if (uid) saveToStorage(uid, updated);
+    const preview = !found || Boolean(snapshot.find((c) => c.courseId === courseId)?.previewOnly);
 
     try {
       const res = await fetch(
@@ -202,6 +209,9 @@ export const useEnrollmentStore = create<EnrollmentState>()((set, get) => ({
       // (all lessons done and every module quiz passed), not a local guess.
       await get().refreshFromServer();
     } catch (err) {
+      // An admin preview has no enrolment on the server, so the save is expected to fail:
+      // keep the progress on screen instead of undoing it (it flickered away before).
+      if (preview) return;
       set({ enrolledCourses: snapshot });
       if (uid) saveToStorage(uid, snapshot);
       throw err;
@@ -233,6 +243,7 @@ export const useEnrollmentStore = create<EnrollmentState>()((set, get) => ({
         completedModules: [moduleId],
         quizAttempts: [],
         isCompleted: false,
+        previewOnly: true,
       });
     }
 

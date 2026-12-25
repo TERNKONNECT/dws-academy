@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CalendarDays, Loader2, Video } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import MainLayout from "@/components/layouts/MainLayout";
 import { Button } from "@/components/ui/button";
@@ -37,88 +37,144 @@ const Webinar = () => {
     }
   };
 
-  const when = info.date ? `${info.date}${info.time ? `, ${info.time}` : ""}` : "Date to be announced";
+  const hl = "font-serif italic font-bold tracking-normal [background:linear-gradient(transparent_60%,hsl(var(--primary))_60%)]";
+  const dateText = info.date ? `${info.date}${info.time ? `, ${info.time}` : ""}` : "January 2027";
+  const hostText = info.host || (info.date ? "To be announced" : "Coming soon");
 
   return (
     <MainLayout>
-      <section className="bg-[#0B0B0C] px-6 py-14 text-white md:py-20">
-        <div className="mx-auto grid max-w-[1180px] gap-10 lg:grid-cols-[1fr_440px] lg:items-start">
-          <div>
-            <span className="text-[12px] font-extrabold uppercase tracking-[0.14em] text-primary">Free webinar</span>
-            <h1 className="mt-3 text-[clamp(36px,5.5vw,64px)] font-extrabold leading-[1.02]">{info.title}</h1>
-            <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-zinc-300">
-              What does it really take to build a career in events: natural talent, or the right training? Join
-              School of Events Africa for a free live conversation about the skills, the business and the path to
-              getting paid for what you love.
-            </p>
-            <dl className="mt-8 grid max-w-xl gap-3 sm:grid-cols-2">
-              <div className="flex items-start gap-3 rounded-2xl border border-white/15 p-4">
-                <CalendarDays className="mt-0.5 h-5 w-5 text-primary" aria-hidden="true" />
-                <div>
-                  <dt className="text-[13px] text-zinc-400">When</dt>
-                  <dd className="font-bold">{when}</dd>
-                </div>
+      <div className="bg-white text-[#141414]">
+        <section className="bg-[linear-gradient(135deg,#F3EFE6_0%,#F8E7A6_100%)]">
+          <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-12 px-6 py-12 md:py-14">
+            <div className="flex flex-[1_1_440px] flex-col gap-[18px]">
+              <span className="self-start rounded-full bg-[#141414] px-4 py-2 text-[14px] font-black tracking-[0.06em] text-primary">
+                FREE WEBINAR
+              </span>
+              <h1 className="text-[46px] font-black leading-[0.98] tracking-[-0.04em] md:text-[64px]">
+                YOU HAVE
+                <br />
+                THE <span className={hl}>gift.</span>
+              </h1>
+              <p className="text-[28px] font-black leading-[1.05] tracking-[-0.03em] md:text-[38px]">
+                DO YOU HAVE THE <span className={hl}>business?</span>
+              </p>
+              <p className="max-w-[480px] text-[18px] leading-relaxed text-[#3D3B36] md:text-[19px]">
+                Many of us believe we were blessed with a gift for events. You were. But a gift is not a business.
+              </p>
+              <a
+                href="#register"
+                className="mt-1 self-start rounded-full bg-primary px-[26px] py-[15px] text-[16px] font-black hover:bg-primary/90"
+              >
+                Register free
+              </a>
+            </div>
+            <div className="relative mx-auto w-full max-w-[340px] flex-[0_1_400px] md:mx-0 md:max-w-none">
+              <div className="absolute inset-[24px_-12px_-12px_24px] rounded-3xl bg-primary md:inset-[24px_-18px_-18px_24px]" aria-hidden="true" />
+              <img
+                src="/webinar-speaker.jpg"
+                alt="SOEA speaker holding a microphone at an event"
+                className="relative block aspect-[4/5] w-full rounded-3xl border-[10px] border-white object-cover object-[50%_20%]"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute -left-4 bottom-10 flex h-[112px] w-[112px] -rotate-[8deg] flex-col items-center justify-center rounded-full border-[3px] border-dashed border-primary bg-[#141414] text-center text-white md:-left-9 md:h-[132px] md:w-[132px]"
+              >
+                <span className="text-[12px] font-black tracking-[0.1em] text-primary md:text-[13px]">TALENT OR</span>
+                <span className="font-serif text-[19px] italic md:text-[22px]">Training?</span>
               </div>
-              <div className="flex items-start gap-3 rounded-2xl border border-white/15 p-4">
-                <Video className="mt-0.5 h-5 w-5 text-primary" aria-hidden="true" />
-                <div>
-                  <dt className="text-[13px] text-zinc-400">Where</dt>
-                  <dd className="font-bold">Online, free</dd>
-                </div>
+            </div>
+          </div>
+        </section>
+
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-start gap-10 px-6 pb-16 pt-12">
+          <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-7">
+            <section className="flex flex-col gap-4">
+              <h2 className="text-[26px] font-black">What we will cover</h2>
+              <ol className="flex flex-col gap-3.5">
+                {[
+                  "Why a gift alone keeps planners busy but broke",
+                  "The business skills nobody taught you",
+                  "How to turn your gift into income, plus live Q&A",
+                ].map((t, i) => (
+                  <li key={t} className="flex items-center gap-3.5 text-[17px] font-semibold md:text-[18px]">
+                    <span className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full bg-[#141414] font-black text-primary">
+                      {i + 1}
+                    </span>
+                    {t}
+                  </li>
+                ))}
+              </ol>
+            </section>
+            <dl className="grid grid-cols-1 gap-4 rounded-[20px] bg-[#141414] p-6 text-white sm:grid-cols-3">
+              <div>
+                <dt className="text-[12px] font-extrabold tracking-[0.14em] text-primary">FREE LIVE WEBINAR</dt>
+                <dd className="mt-1.5 text-[20px] font-extrabold">{dateText}</dd>
+              </div>
+              <div>
+                <dt className="text-[12px] font-extrabold tracking-[0.14em] text-primary">DURATION</dt>
+                <dd className="mt-1.5 text-[20px] font-extrabold">45 minutes</dd>
+              </div>
+              <div>
+                <dt className="text-[12px] font-extrabold tracking-[0.14em] text-primary">{info.date ? "HOST" : "DATE & HOST"}</dt>
+                <dd className="mt-1.5 text-[20px] font-extrabold">{hostText}</dd>
               </div>
             </dl>
-            {info.host && <p className="mt-4 text-zinc-300">Hosted by {info.host}</p>}
             {!info.date && (
-              <p className="mt-4 max-w-xl text-[14.5px] text-zinc-400">
-                Register now to save your seat. We will email you the date, time and joining link as soon as they are
-                confirmed.
+              <p className="text-[15px] text-[#3D3B36]">
+                Register now to save your seat. As soon as the date, host and joining link are confirmed, we email them to
+                everyone who registered.
               </p>
             )}
           </div>
 
-          <div className="rounded-3xl bg-white p-6 text-foreground md:p-8 dark:bg-[#151517]">
+          <div
+            id="register"
+            className="flex min-w-0 flex-[0_1_420px] scroll-mt-24 flex-col gap-3.5 rounded-3xl bg-white p-6 shadow-[0_20px_50px_rgba(0,0,0,0.08)] md:p-[30px]"
+          >
             {done ? (
               <div role="status">
-                <h2 className="text-2xl font-extrabold">You are registered</h2>
-                <p className="mt-2 text-muted-foreground">{done}</p>
+                <h2 className="text-[24px] font-black">You are registered</h2>
+                <p className="mt-2 text-[#5C5A55]">{done}</p>
               </div>
             ) : !info.open ? (
               <div>
-                <h2 className="text-2xl font-extrabold">Registration is closed</h2>
-                <p className="mt-2 text-muted-foreground">Follow us for the next webinar.</p>
+                <h2 className="text-[24px] font-black">Registration is closed</h2>
+                <p className="mt-2 text-[#5C5A55]">Follow us for the next webinar.</p>
               </div>
             ) : (
-              <form onSubmit={submit} className="grid gap-4">
-                <h2 className="text-2xl font-extrabold">Save your free seat</h2>
+              <form onSubmit={submit} className="grid gap-3.5">
+                <h2 className="text-[24px] font-black">Save your free seat</h2>
                 <div className="grid gap-1.5">
                   <Label htmlFor="wb-name">Full name</Label>
-                  <Input id="wb-name" required value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
+                  <Input id="wb-name" required className="h-[46px] text-base" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="wb-email">Email address</Label>
-                  <Input id="wb-email" type="email" required value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} />
+                  <Input id="wb-email" type="email" required className="h-[46px] text-base" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} />
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="wb-wa">WhatsApp number</Label>
-                  <Input id="wb-wa" type="tel" required value={form.whatsapp} onChange={(e) => setForm((f) => ({ ...f, whatsapp: e.target.value }))} />
+                  <Input id="wb-wa" type="tel" required className="h-[46px] text-base" value={form.whatsapp} onChange={(e) => setForm((f) => ({ ...f, whatsapp: e.target.value }))} />
                 </div>
                 <div className="grid gap-1.5">
-                  <Label htmlFor="wb-role">What do you do? (optional)</Label>
+                  <Label htmlFor="wb-role">What do you do in events? (optional)</Label>
                   <Input
                     id="wb-role"
-                    placeholder="For example: student, planner, decorator"
+                    className="h-[46px] text-base"
+                    placeholder="For example: planner, decorator, caterer"
                     value={form.role}
                     onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))}
                   />
                 </div>
-                <Button type="submit" disabled={!complete || sending} className="h-12 rounded-full text-[15px] font-bold">
-                  {sending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : "Register for free"}
+                <Button type="submit" disabled={!complete || sending} className="mt-1 h-[52px] rounded-full text-[16px] font-black">
+                  {sending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : "Register free"}
                 </Button>
+                <p className="text-center text-[13px] text-[#5C5A55]">Free. 45 minutes. Online.</p>
               </form>
             )}
           </div>
         </div>
-      </section>
+      </div>
     </MainLayout>
   );
 };

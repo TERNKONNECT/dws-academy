@@ -184,13 +184,13 @@ const Partners = () => {
           ) : (
             <form onSubmit={submit} className="mt-8 grid gap-4">
               <div className="grid gap-1.5">
-                <Label htmlFor="pt-org">Organisation</Label>
-                <Input id="pt-org" required value={form.organisation} onChange={(e) => set("organisation", e.target.value)} />
+                <Label htmlFor="pe-org">Organisation</Label>
+                <Input id="pe-org" required value={form.organisation} onChange={(e) => set("organisation", e.target.value)} />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-1.5">
-                  <Label htmlFor="pt-type">Type of organisation</Label>
-                  <select id="pt-type" required className={selectClass} value={form.orgType} onChange={(e) => set("orgType", e.target.value)}>
+                  <Label htmlFor="pe-type">Type of organisation</Label>
+                  <select id="pe-type" required className={selectClass} value={form.orgType} onChange={(e) => set("orgType", e.target.value)}>
                     <option value="" disabled>Choose one</option>
                     {ORG_TYPES.map((t) => (
                       <option key={t} value={t}>{t}</option>
@@ -198,8 +198,8 @@ const Partners = () => {
                   </select>
                 </div>
                 <div className="grid gap-1.5">
-                  <Label htmlFor="pt-learners">Number of learners</Label>
-                  <select id="pt-learners" required className={selectClass} value={form.learners} onChange={(e) => set("learners", e.target.value)}>
+                  <Label htmlFor="pe-learners">Number of learners</Label>
+                  <select id="pe-learners" required className={selectClass} value={form.learners} onChange={(e) => set("learners", e.target.value)}>
                     <option value="" disabled>Choose one</option>
                     {LEARNER_RANGES.map((t) => (
                       <option key={t} value={t}>{t}</option>
@@ -208,22 +208,22 @@ const Partners = () => {
                 </div>
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="pt-name">Your name and role</Label>
-                <Input id="pt-name" required value={form.contactName} onChange={(e) => set("contactName", e.target.value)} />
+                <Label htmlFor="pe-name">Your name and role</Label>
+                <Input id="pe-name" required value={form.contactName} onChange={(e) => set("contactName", e.target.value)} />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-1.5">
-                  <Label htmlFor="pt-email">Email</Label>
-                  <Input id="pt-email" type="email" required value={form.email} onChange={(e) => set("email", e.target.value)} />
+                  <Label htmlFor="pe-email">Email</Label>
+                  <Input id="pe-email" type="email" required value={form.email} onChange={(e) => set("email", e.target.value)} />
                 </div>
                 <div className="grid gap-1.5">
-                  <Label htmlFor="pt-phone">Phone</Label>
-                  <Input id="pt-phone" type="tel" required value={form.phone} onChange={(e) => set("phone", e.target.value)} />
+                  <Label htmlFor="pe-phone">Phone</Label>
+                  <Input id="pe-phone" type="tel" required value={form.phone} onChange={(e) => set("phone", e.target.value)} />
                 </div>
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="pt-goals">Tell us about your goals</Label>
-                <Textarea id="pt-goals" rows={5} required value={form.goals} onChange={(e) => set("goals", e.target.value)} />
+                <Label htmlFor="pe-goals">Tell us about your goals</Label>
+                <Textarea id="pe-goals" rows={5} required value={form.goals} onChange={(e) => set("goals", e.target.value)} />
               </div>
               <Button type="submit" disabled={!complete || sending} className="h-12 rounded-full text-[15px] font-bold">
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : "Send enquiry"}

@@ -726,6 +726,16 @@ const CourseLearning = () => {
                       Take Final Quiz
                     </Button>
                   )}
+                  {(enrollment?.isCompleted || !course.modules.some((m) => m.quizId)) && (
+                    <>
+                      <Link to={`/certificate/${courseId}`}>
+                        <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold border-0 rounded-full">
+                          <Award className="mr-2 h-4 w-4" aria-hidden="true" /> Get my certificate
+                        </Button>
+                      </Link>
+                      <p className="text-xs opacity-70">Share a quick review first, then your certificate is ready to save.</p>
+                    </>
+                  )}
                   <div className="flex gap-3 justify-center pt-1">
                     <Link to="/my-learning">
                       <Button

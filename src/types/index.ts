@@ -108,6 +108,8 @@ export interface EnrolledCourse {
   quizAttempts: QuizAttempt[];
   isCompleted: boolean;
   completedAt?: string;
+  /** An admin previewing a course they are not enrolled in: kept on this device only. */
+  previewOnly?: boolean;
 }
 
 export interface CourseProgress {

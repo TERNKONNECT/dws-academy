@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
 import MainLayout from "@/components/layouts/MainLayout";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { CORE_TEAM } from "@/lib/team";
 
 const paragraphs = [
   "This morning, I found myself looking at my favourite mug.",
@@ -30,82 +30,124 @@ const paragraphs = [
   "Sometimes, they are already sitting right in front of you.",
 ];
 
+const POINTS = [
+  ["01", "Position yourself", "How to recognise what is already within your reach, and the opportunities you may be overlooking."],
+  ["02", "Build systems", "How to move from simply being busy to actually building something that lasts."],
+  ["03", "Turn talent into a business", "Talent alone is not enough. Talent needs structure, and passion needs strategy."],
+];
+
+const PREORDER = "/books/money-on-the-table/preorder";
+const serif = "font-serif italic font-semibold";
+
 const MoneyOnTheTable = () => {
+  const [showIntro, setShowIntro] = useState(false);
+  const author = CORE_TEAM[0];
   return (
     <MainLayout>
-      <div className="bg-background">
-        {/* Hero */}
-        <section className="px-6 pb-16 pt-20 md:pt-28">
-          <div className="mx-auto grid max-w-[980px] grid-cols-1 items-center gap-14 md:grid-cols-2">
-            <div className="order-2 text-center md:order-1 md:text-left">
-              <span className="text-[11.5px] font-bold uppercase tracking-[0.2em] text-amber-700">
-                A Book by Adesuwa Olanrewaju-Dada
-              </span>
-              <h1 className="mt-4 text-[clamp(34px,5.5vw,58px)] font-extrabold uppercase leading-[1.02] text-foreground">
-                Money <span className="text-amber-700">on the</span> Table
+      <div className="bg-white text-[#141414]">
+        <section className="bg-primary">
+          <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-12 px-6 py-14">
+            <div className="flex flex-[1_1_420px] flex-col gap-[18px]">
+              <p className="text-[13px] font-extrabold tracking-[0.2em]">A BOOK BY ADESUWA OLANREWAJU-DADA</p>
+              <h1 className="text-[44px] font-black leading-none tracking-[-0.04em] md:text-[60px]">
+                Money on the <span className={serif}>Table</span>
               </h1>
-              <p className="mt-5 text-lg italic leading-relaxed text-[#3c3c3e] dark:text-gray-300">
-                A conversation, a mug, and a question I could not ignore.
+              <p className="max-w-[520px] text-[18px] leading-relaxed md:text-[19px]">
+                A practical look at where event businesses lose profit, and how to stop it. For every entrepreneur,
+                creative and professional who knows they are capable of more.
               </p>
-              <div className="mt-8">
-                <Link to="/books/money-on-the-table/preorder">
-                  <Button
-                    size="lg"
-                    className="h-14 rounded-full bg-primary px-8 text-base font-bold text-primary-foreground hover:bg-yellow-500"
-                  >
-                    Preorder Your Copy
-                    <ArrowRight className="ml-2 h-5 w-5" />
-                  </Button>
+              <div className="mt-1.5 flex flex-wrap items-center gap-3">
+                <Link
+                  to={PREORDER}
+                  className="rounded-full bg-[#141414] px-[26px] py-[15px] text-[16px] font-black text-white hover:bg-black"
+                >
+                  Preorder: ₦15,000
                 </Link>
+                <span className="text-[14px] font-semibold">Free with the 12-month programme</span>
               </div>
             </div>
-            <div className="order-1 flex justify-center md:order-2">
-              <img
-                src="/money-on-the-table-cover.png"
-                alt="Money on the Table book cover"
-                className="w-full max-w-[360px] rounded-2xl shadow-[0_30px_60px_rgba(0,0,0,0.15)]"
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* Photo */}
-        <section className="border-t border-black/5 dark:border-white/5 px-6 py-12 md:py-16">
-          <div className="mx-auto max-w-[980px]">
             <img
-              src="/money-on-the-table-photo.jpg"
-              alt="Money on the Table"
-              className="w-full rounded-2xl object-cover shadow-[0_20px_50px_rgba(0,0,0,0.12)]"
+              src="/money-on-the-table-cover.png"
+              alt="Money on the Table book cover"
+              className="mx-auto w-[240px] min-w-0 rounded-lg shadow-[0_30px_60px_rgba(0,0,0,0.28)] md:mx-0 md:w-[300px]"
             />
           </div>
         </section>
 
-        {/* Essay */}
-        <section className="border-t border-black/5 dark:border-white/5 px-6 py-16 md:py-24">
-          <div className="mx-auto max-w-[640px]">
-            <div className="space-y-6 text-[17px] leading-[1.85] text-[#1a1a1c] dark:text-gray-100">
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-16 px-6 py-16">
+          <section className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-5" aria-label="What the book covers">
+            {POINTS.map(([n, title, text]) => (
+              <div key={n} className="flex flex-col gap-2 rounded-[20px] bg-[#F7F6F3] p-[26px]">
+                <p className="text-[34px] font-black text-[#B58400]">{n}</p>
+                <h2 className="text-[19px] font-extrabold">{title}</h2>
+                <p className="text-[15px] leading-relaxed text-[#5C5A55]">{text}</p>
+              </div>
+            ))}
+          </section>
+
+          <section className="flex flex-wrap items-center gap-10">
+            <img
+              src="/money-on-the-table-photo.jpg"
+              alt="Money on the Table, front and back covers"
+              className="h-[280px] w-full min-w-0 flex-[1_1_420px] rounded-3xl object-cover md:h-[380px]"
+            />
+            <blockquote className="flex flex-[1_1_340px] flex-col gap-3.5">
+              <p className={`${serif} text-[24px] leading-snug md:text-[30px]`}>
+                “Sometimes, the biggest opportunities are not somewhere far away. Sometimes, they are already sitting
+                right in front of you.”
+              </p>
+              <footer className="text-[15px] text-[#5C5A55]">From the introduction</footer>
+              <button
+                type="button"
+                aria-expanded={showIntro}
+                aria-controls="book-intro"
+                onClick={() => setShowIntro((v) => !v)}
+                className="self-start border-b-2 border-primary text-[15px] font-extrabold"
+              >
+                {showIntro ? "Hide the introduction" : "Read the full introduction"}
+              </button>
+            </blockquote>
+          </section>
+
+          {showIntro && (
+            <section id="book-intro" className="mx-auto max-w-[640px] space-y-6 text-[17px] leading-[1.85]">
               {paragraphs.map((p, i) => (
                 <p key={i}>{p}</p>
               ))}
-            </div>
+            </section>
+          )}
 
-            <p className="mt-10 text-[clamp(24px,3.4vw,34px)] font-extrabold leading-tight text-foreground">
-              What are you leaving on the table?
-            </p>
-
-            <div className="mt-12 flex justify-center">
-              <Link to="/books/money-on-the-table/preorder">
-                <Button
-                  size="lg"
-                  className="h-14 rounded-full bg-primary px-10 text-base font-bold text-primary-foreground hover:bg-yellow-500"
-                >
-                  Preorder Your Copy
-                  <ArrowRight className="ml-2 h-5 w-5" />
-                </Button>
-              </Link>
+          <section className="flex flex-wrap items-center gap-8 rounded-[28px] bg-[#141414] p-7 text-white md:p-9">
+            <img
+              src={author.photo}
+              alt={author.name}
+              className="h-[220px] w-[180px] rounded-[20px] object-cover object-[50%_15%]"
+            />
+            <div className="flex flex-[1_1_380px] flex-col gap-2.5">
+              <p className="text-[12px] font-extrabold tracking-[0.2em] text-primary">ABOUT THE AUTHOR</p>
+              <h2 className="text-[26px] font-black md:text-[28px]">{author.name}</h2>
+              <p className="text-[16px] leading-relaxed text-[#D6D6D6]">
+                Founder and Creative Director of School of Events Africa, and of DWS Events, with 17 years of building
+                and running event businesses.
+              </p>
             </div>
-          </div>
-        </section>
+          </section>
+
+          <section className="flex flex-wrap items-center justify-between gap-5 rounded-3xl border-2 border-[#141414] p-7 md:p-[30px]">
+            <div className="flex flex-[1_1_380px] flex-col gap-1.5">
+              <h2 className="text-[24px] font-black">What are you leaving on the table?</h2>
+              <p className="text-[15px] text-[#5C5A55]">
+                ₦15,000 a copy, delivered to you. Ordering for your team? Choose more copies at checkout.
+              </p>
+            </div>
+            <Link
+              to={PREORDER}
+              className="rounded-full bg-primary px-[26px] py-[15px] text-[16px] font-black text-[#141414] hover:bg-primary/90"
+            >
+              Preorder my copy
+            </Link>
+          </section>
+        </div>
       </div>
     </MainLayout>
   );
