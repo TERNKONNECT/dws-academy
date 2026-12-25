@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Download, Mail, Calendar as CalendarIcon, Loader2, Edit, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -47,7 +47,7 @@ export default function NewsletterSubscribers() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  const fetchSubscribers = async () => {
+  const fetchSubscribers = useCallback(async () => {
     setIsLoading(true);
     try {
       const data = await newsletterApi.getSubscribers({
@@ -64,11 +64,11 @@ export default function NewsletterSubscribers() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [startDate, endDate, toast]);
 
   useEffect(() => {
     fetchSubscribers();
-  }, [startDate, endDate]);
+  }, [fetchSubscribers]);
 
   const handleDownloadCSV = () => {
     if (!subscribers.length) return;

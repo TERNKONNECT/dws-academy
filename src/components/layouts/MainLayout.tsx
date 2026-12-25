@@ -355,6 +355,16 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
                   FAQ
                 </Link>
               </li>
+              <li>
+                <Link to="/partners" className="hover:text-yellow-400 transition-colors">
+                  Partner with us
+                </Link>
+              </li>
+              <li>
+                <Link to="/webinar" className="hover:text-yellow-400 transition-colors">
+                  Free webinar
+                </Link>
+              </li>
             </ul>
           </div>
 

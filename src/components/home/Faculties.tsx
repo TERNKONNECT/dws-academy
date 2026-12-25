@@ -1,53 +1,8 @@
-import { ClipboardList, TrendingUp, Palette, Video, Radio, Mic2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import Reveal from "./Reveal";
-
-const faculties: {
-  icon: typeof ClipboardList;
-  title: string;
-  desc: string;
-  available: boolean;
-  lead?: string;
-}[] = [
-  {
-    icon: ClipboardList,
-    title: "Planning & Production",
-    desc: "Learn event planning, logistics, operations and execution.",
-    available: true,
-    lead: "Adesuwa Olanrewaju-Dada",
-  },
-  {
-    icon: TrendingUp,
-    title: "Business & Leadership",
-    desc: "Marketing, pricing, finance, leadership, systems and growth.",
-    available: true,
-  },
-  {
-    icon: Palette,
-    title: "Event Design & Décor",
-    desc: "Composition, materials and atmosphere for unforgettable spaces.",
-    available: false,
-  },
-  {
-    icon: Video,
-    title: "Media & Content Creation",
-    desc: "Documenting, marketing and storytelling for the modern event brand.",
-    available: true,
-    lead: "John Durodola",
-  },
-  {
-    icon: Radio,
-    title: "Technical Production",
-    desc: "Lighting, sound and stage systems for live experiences.",
-    available: false,
-  },
-  {
-    icon: Mic2,
-    title: "Entertainment",
-    desc: "MCs, DJs and live experience professionals shaping the room.",
-    available: false,
-  },
-];
+import { FACULTIES as faculties } from "@/lib/faculties";
 
 const Faculties = () => {
   return (
@@ -95,6 +50,15 @@ const Faculties = () => {
                     <span className="text-muted-foreground">Faculty lead: </span>
                     <span className="font-semibold text-[#0B0B0C] dark:text-white">{f.lead}</span>
                   </p>
+                )}
+                {f.available && (
+                  <Link
+                    to={`/faculty/${f.slug}`}
+                    className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-bold text-[#0B0B0C] underline-offset-4 hover:underline dark:text-white"
+                    aria-label={`See the ${f.title} faculty`}
+                  >
+                    See the faculty <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
                 )}
               </div>
             ))}

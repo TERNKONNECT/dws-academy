@@ -100,6 +100,8 @@ const Quiz = () => {
     }
   };
 
+  const [courseCompleted, setCourseCompleted] = useState(false);
+
   const handleSubmit = async () => {
     if (!quiz) return;
     setSubmitting(true);
@@ -122,6 +124,7 @@ const Quiz = () => {
           passed = result.passed;
           completedAt = result.completedAt ?? completedAt;
           if (result.quiz) setQuiz(result.quiz);
+          setCourseCompleted(Boolean((result as { courseCompleted?: boolean }).courseCompleted));
         }
       }
     } catch (err: unknown) {
@@ -241,6 +244,22 @@ const Quiz = () => {
               </p>
             )}
           </div>
+
+          {courseCompleted && (
+            <Card className="border-yellow-300 bg-yellow-50">
+              <CardContent className="p-6 text-center space-y-3">
+                <p className="font-bold text-lg">You have finished this course! 🎓</p>
+                <p className="text-sm text-muted-foreground">
+                  Share a quick review first, then your certificate is ready to save.
+                </p>
+                <Link to={`/certificate/${courseId}`}>
+                  <Button className="bg-yellow-400 hover:bg-yellow-500 text-black font-bold border-0 rounded-full">
+                    Get my certificate
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+          )}
 
           <div className="space-y-4">
             {quiz.questions.map((q, i) => {

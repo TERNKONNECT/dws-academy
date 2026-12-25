@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
+import { courseMeta, usePageMeta } from "@/lib/seo";
 import { rememberAfterLogin } from "@/lib/afterLogin";
 import PaystackFeeNote from "@/components/PaystackFeeNote";
 import PayByTransfer from "@/components/PayByTransfer";
+import SponsorCode from "@/components/SponsorCode";
 import FeedbackForm from "@/components/certificate/FeedbackForm";
 import { feedbackApi } from "@/api/feedback";
 import { errorMessage } from "@/lib/utils";
@@ -46,6 +48,17 @@ import { plural } from "@/lib/plural";
 const CourseDetail = () => {
   const { id } = useParams<{ id: string }>();
   const [course, setCourse] = useState<Course | null>(null);
+  usePageMeta(
+    course
+      ? courseMeta({
+          id: course.id,
+          title: course.title,
+          description: course.shortDescription || course.description,
+          // Only real uploaded covers, never the stock placeholder.
+          thumbnail: /^https?:\/\//.test(course.thumbnail || "") && !/unsplash/.test(course.thumbnail || "") ? course.thumbnail : undefined,
+        })
+      : null,
+  );
   const [loading, setLoading] = useState(true);
   const [expandedModules, setExpandedModules] = useState<string[]>([]);
   const [reviews, setReviews] = useState<CourseReview[]>([]);
@@ -383,6 +396,7 @@ const CourseDetail = () => {
                   </p>
                   {isPaid && <PaystackFeeNote className="text-center" />}
                   {isPaid && !enrolled && <PayByTransfer scope={{ kind: "course", course }} />}
+                  {isPaid && !enrolled && <SponsorCode className="mt-3" />}
                   {info && (
                     <p className="border-t border-border pt-3 text-center text-[13px] text-muted-foreground">
                       Or get all 11 modules with live virtual classes and mentorship in the{" "}

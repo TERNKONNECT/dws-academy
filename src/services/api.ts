@@ -1,5 +1,13 @@
 import type { Course, Quiz, Module, Lesson } from "@/types";
 import { authHeaders, handleUnauthorized } from "@/lib/session";
+import { FACULTIES } from "@/lib/faculties";
+
+const courseCategory = (c: Record<string, unknown>): string => {
+  const n = Number(c.programmeModule);
+  const faculty = n ? FACULTIES.find((f) => f.modules.includes(n)) : undefined;
+  if (faculty) return faculty.title;
+  return c.pricingType === "paid" ? "Other classes" : "Free class";
+};
 
 /**
  * Raw JSON off the API, before it is mapped into the app's own types. Indexed
@@ -90,7 +98,8 @@ const mapBackendCourse = (c: BackendJson): Course => {
       courseCount: 0,
       studentCount: 0,
     },
-    category: str(c.difficulty, "General"),
+    // Category = the faculty the course's programme module sits in (was the difficulty level by mistake).
+    category: courseCategory(c),
     level,
     duration: "",
     rating: 0,

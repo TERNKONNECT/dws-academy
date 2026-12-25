@@ -1,0 +1,72 @@
+{
+  "site": "https://schoolofeventsafrica.com",
+  "brand": "School of Events Africa",
+  "image": "/og-image.jpg",
+  "routes": {
+    "/": {
+      "title": "Event Planning & Management Courses in Lagos & Online | School of Events Africa",
+      "description": "Become an event planner, or grow your event business: planning, décor, production and the business of events. Online courses from ₦30,000, a free first class, and hybrid programmes with live classes and practicals."
+    },
+    "/free-class": {
+      "title": "Free Event Planning Class: Start Your Event Business | SOEA",
+      "description": "Start learning event planning for free. The Eventpreneur free class covers business structure, niche and positioning, with a certificate when you finish."
+    },
+    "/courses": {
+      "title": "Online Event Planning, Décor and Production Courses | SOEA",
+      "description": "Self-paced online courses in event planning and management, design and guest experience, operations, finance, marketing and content creation. Learn at your own pace, with a certificate."
+    },
+    "/join": {
+      "title": "Event Planning Training Programme (Hybrid): 3 or 12 Months | SOEA",
+      "description": "Online courses, live classes, practicals, projects and mentorship. ₦350,000 for 3 months or ₦500,000 for 12 months, with monthly instalments. Classes begin 19 January 2027."
+    },
+    "/about": {
+      "title": "About School of Events Africa | 17 Years of DWS Events",
+      "description": "Africa's business school for the event industry, built on 17 years of DWS Events. Practical event planning education from professionals building real businesses."
+    },
+    "/faq": {
+      "title": "Event Planning Courses: Frequently Asked Questions | SOEA",
+      "description": "Answers about our event planning courses and hybrid programmes: prices, instalments, live classes, certificates and the free class."
+    },
+    "/contact": {
+      "title": "Contact School of Events Africa | Event Planning School in Lagos",
+      "description": "Questions about the Hybrid Programme, a course, scholarships or a partnership? Send us a message or chat with us on WhatsApp."
+    },
+    "/team": {
+      "title": "Our Faculty and Team | School of Events Africa",
+      "description": "Meet the event professionals who teach at School of Events Africa, and the faculties of planning and production, business and leadership, and media and content creation."
+    },
+    "/gallery": {
+      "title": "Gallery: Classes, Graduations and Events | School of Events Africa",
+      "description": "Photos from our classes, graduations and events across Lagos."
+    },
+    "/books/money-on-the-table": {
+      "title": "Money on the Table by Adesuwa Olanrewaju-Dada | Event Business Book",
+      "description": "A practical look at where event businesses lose profit, and how to stop it. Order Money on the Table by Adesuwa Olanrewaju-Dada."
+    },
+    "/partners": {
+      "title": "Partner with School of Events Africa: Sponsor Event Training",
+      "description": "Sponsor learners or run an event planning training programme with School of Events Africa, from one learner to more than 500. For government, NGOs, companies and universities."
+    },
+    "/webinar": {
+      "title": "Free Webinar: Talent or Training? | School of Events Africa",
+      "description": "Register for our free webinar on building a career in events: does it take talent, or training? Date to be announced."
+    },
+    "/faculty/planning-and-production": {
+      "title": "Planning & Production Faculty: Event Planning Courses | SOEA",
+      "description": "Learn event planning, logistics, operations and execution with the Planning & Production faculty at School of Events Africa."
+    },
+    "/faculty/business-and-leadership": {
+      "title": "Business & Leadership Faculty: Event Business Courses | SOEA",
+      "description": "Marketing, pricing, finance, leadership, systems and growth for event businesses, with the Business & Leadership faculty at School of Events Africa."
+    },
+    "/faculty/media-and-content-creation": {
+      "title": "Media & Content Creation Faculty: Event Photography and Content | SOEA",
+      "description": "Documenting, marketing and storytelling for the modern event brand, with the Media & Content Creation faculty at School of Events Africa."
+    }
+  },
+  "faq": [
+    ["Can I pay in instalments?", "Yes. Pay for the Hybrid Programme in monthly instalments through Paystack."],
+    ["Are the live classes online?", "Yes. All live classes are virtual, so you can join from anywhere."],
+    ["Is there a free class?", "Yes. Start with The Eventpreneur free class, certificate included."]
+  ]
+}

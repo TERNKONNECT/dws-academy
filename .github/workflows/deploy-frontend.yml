@@ -79,6 +79,16 @@ jobs:
         run: |
           aws s3 sync dist s3://${{ secrets.S3_BUCKET_NAME }} --delete
 
+      # Each public page gets its own HTML head for search engines and link previews
+      # (scripts/seo-build.mjs). Uploaded with the page's address as the key, e.g. "join".
+      - name: Upload page heads for search
+        run: |
+          while read -r file key; do
+            [ -n "$key" ] || continue
+            aws s3 cp "dist-seo/$file" "s3://${{ secrets.S3_BUCKET_NAME }}/$key" \
+              --content-type "text/html; charset=utf-8" --cache-control "no-cache" --only-show-errors
+          done < dist-seo/keys.txt
+
       - name: Invalidate CloudFront Cache
         # Invalidate the cache to serve the new content. Change YOUR_DISTRIBUTION_ID to the output from Terraform
         run: |

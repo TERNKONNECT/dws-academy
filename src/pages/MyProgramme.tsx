@@ -3,7 +3,9 @@ import PaystackFeeNote from "@/components/PaystackFeeNote";
 import { plural } from "@/lib/plural";
 import { MODULE_CONTENT } from "@/lib/moduleContent";
 import { Link, useSearchParams } from "react-router-dom";
-import { CheckCircle2, Lock, PauseCircle, PlayCircle } from "lucide-react";
+import { Award, BookOpen, CalendarClock, CheckCircle2, Lock, PauseCircle, PlayCircle } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import MainLayout from "@/components/layouts/MainLayout";
 import { Button } from "@/components/ui/button";
@@ -12,9 +14,87 @@ import {
   naira,
   programmesApi,
   shortDate,
+  type BookDelivery,
   type ProgrammeModule,
   type ProgrammeSummary,
 } from "@/api/programmes";
+
+const emptyBook: BookDelivery = { fullName: "", phone: "", address: "", city: "", state: "" };
+
+/** Delivery details for the free book (12-month programme). Every field is required. */
+function BookCard({ summary, onSaved }: { summary: ProgrammeSummary; onSaved: () => void }) {
+  const saved = summary.book?.details ?? null;
+  const [editing, setEditing] = useState(!saved);
+  const [form, setForm] = useState<BookDelivery>(saved ?? emptyBook);
+  const [sending, setSending] = useState(false);
+  const complete = Object.values(form).every((v) => v.trim());
+
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!complete) return;
+    setSending(true);
+    try {
+      const res = await programmesApi.sendBook(summary.id, form);
+      toast.success(res.message);
+      setEditing(false);
+      onSaved();
+    } catch (err) {
+      toast.error(errorMessage(err, "Couldn't save your delivery details"));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const field = (key: keyof BookDelivery, label: string, type = "text") => (
+    <div className="grid gap-1">
+      <Label htmlFor={`book-${key}`} className="text-[13px]">
+        {label}
+      </Label>
+      <Input
+        id={`book-${key}`}
+        type={type}
+        required
+        value={form[key]}
+        onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+      />
+    </div>
+  );
+
+  return (
+    <div id="book" className="scroll-mt-24 rounded-3xl border border-border bg-card p-6">
+      <h3 className="flex items-center gap-2 text-lg font-extrabold text-foreground">
+        <BookOpen className="h-5 w-5" aria-hidden="true" /> Your free book
+      </h3>
+      <p className="mt-2 text-[14.5px] text-muted-foreground">
+        Money on the Table by Adesuwa Olanrewaju-Dada comes with your programme. Tell us where to send it.
+      </p>
+      {!editing && saved ? (
+        <div className="mt-3 text-[14px]">
+          <p className="font-semibold text-foreground">{saved.fullName} · {saved.phone}</p>
+          <p className="text-muted-foreground">
+            {saved.address}, {saved.city}, {saved.state}
+          </p>
+          <button type="button" className="mt-2 text-sm font-semibold underline underline-offset-2" onClick={() => setEditing(true)}>
+            Change the address
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={send} className="mt-4 grid gap-3">
+          {field("fullName", "Name for the delivery")}
+          {field("phone", "Phone number", "tel")}
+          {field("address", "Street address")}
+          <div className="grid grid-cols-2 gap-3">
+            {field("city", "City or town")}
+            {field("state", "State")}
+          </div>
+          <Button type="submit" disabled={!complete || sending} className="rounded-full font-bold">
+            {sending ? "Saving…" : "Send my delivery details"}
+          </Button>
+        </form>
+      )}
+    </div>
+  );
+}
 
 const statusLabel: Record<ProgrammeSummary["status"], string> = {
   active: "Active",
@@ -80,11 +160,14 @@ function ModuleCard({ module }: { module: ProgrammeModule }) {
   );
 }
 
-function ProgrammeCard({ summary, onPay, paying }: {
+function ProgrammeCard({ summary, onPay, paying, onReload }: {
   summary: ProgrammeSummary;
   onPay: (which: "next" | "balance") => void;
   paying: boolean;
+  onReload: () => void;
 }) {
+  const learning = summary.progress;
+  const cert = summary.certificate;
   const progress = Math.min(100, Math.round((summary.amountPaid / summary.programme.price) * 100));
   const owing = summary.balance > 0;
   const paused = summary.status === "paused";
@@ -190,6 +273,24 @@ function ProgrammeCard({ summary, onPay, paying }: {
 
       <div className="grid gap-8 lg:grid-cols-[1fr_300px]">
         <section>
+          {learning && learning.lessonsTotal > 0 && (
+            <div className="mb-6 rounded-2xl border border-border bg-card p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-extrabold text-foreground">Your online classes</h2>
+                <span className="text-sm font-bold text-foreground">{learning.percent}% done</span>
+              </div>
+              <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                <div className="h-full bg-primary" style={{ width: `${learning.percent}%` }} />
+              </div>
+              <p className="mt-2 text-[13.5px] text-muted-foreground">
+                {plural(learning.lessonsDone, "lesson")} of {learning.lessonsTotal} finished, and{" "}
+                {plural(learning.coursesDone, "course")} of {learning.coursesTotal} completed.
+                {learning.stage === "nearly_done" || learning.stage === "finished"
+                  ? " Well done. Your live classes and mentorship are next."
+                  : ""}
+              </p>
+            </div>
+          )}
           <h2 className="mb-4 text-xl font-extrabold text-foreground">Your modules</h2>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {summary.modules.map((m) => (
@@ -213,11 +314,72 @@ function ProgrammeCard({ summary, onPay, paying }: {
             </a>
           </div>
           <div className="rounded-3xl border border-border bg-card p-6">
-            <h3 className="text-lg font-extrabold text-foreground">Live virtual classes and mentorship</h3>
-            <p className="mt-2 text-[14.5px] text-muted-foreground">
-              All live classes are virtual. Your timetable, mentorship bookings and Town Halls will appear here once they are scheduled.
-            </p>
+            <h3 className="flex items-center gap-2 text-lg font-extrabold text-foreground">
+              <CalendarClock className="h-5 w-5" aria-hidden="true" /> Live classes and mentorship
+            </h3>
+            {summary.liveBookingLink ? (
+              <>
+                <p className="mt-2 text-[14.5px] text-muted-foreground">
+                  Book your slots for the live classes and one-to-one mentorship sessions. All live classes are virtual.
+                </p>
+                <a
+                  href={summary.liveBookingLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-block rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground"
+                >
+                  Book my slots
+                </a>
+              </>
+            ) : (
+              <p className="mt-2 text-[14.5px] text-muted-foreground">
+                Live classes and mentorship begin on Tuesday 19 January 2027. All live classes are virtual.
+                The link to book your slots will appear here, and we will email it to you.
+              </p>
+            )}
           </div>
+          {summary.book?.included && <BookCard summary={summary} onSaved={onReload} />}
+          {cert && (
+            <div className="rounded-3xl border border-border bg-card p-6">
+              <h3 className="flex items-center gap-2 text-lg font-extrabold text-foreground">
+                <Award className="h-5 w-5" aria-hidden="true" /> Programme certificate
+              </h3>
+              {cert.certificate || cert.eligible ? (
+                <>
+                  <p className="mt-2 text-[14.5px] text-muted-foreground">
+                    You have finished every module. Congratulations!
+                  </p>
+                  <Link
+                    to={`/programme-certificate/${summary.id}`}
+                    className="mt-4 inline-block rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground"
+                  >
+                    Get my programme certificate
+                  </Link>
+                </>
+              ) : cert.modulesDone >= cert.modulesTotal && cert.reviewsMissing?.length ? (
+                <>
+                  <p className="mt-2 text-[14.5px] text-muted-foreground">
+                    You have finished every module. Share your review on these courses to get your programme
+                    certificate:
+                  </p>
+                  <ul className="mt-2 space-y-1.5">
+                    {cert.reviewsMissing.map((c) => (
+                      <li key={c.courseId}>
+                        <Link to={`/certificate/${c.courseId}`} className="text-[14.5px] font-semibold text-foreground underline">
+                          {c.title}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p className="mt-2 text-[14.5px] text-muted-foreground">
+                  Finish all {cert.modulesTotal} modules to get your certificate for the whole programme. You have
+                  finished {cert.modulesDone} so far.
+                </p>
+              )}
+            </div>
+          )}
         </aside>
       </div>
     </div>
@@ -296,6 +458,7 @@ const MyProgramme = () => {
                 summary={summary}
                 paying={paying}
                 onPay={(which) => pay(summary.id, which)}
+                onReload={load}
               />
             ))}
           </div>

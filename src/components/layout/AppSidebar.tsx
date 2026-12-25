@@ -15,6 +15,9 @@ import {
   MessageSquare,
   Mail,
   ShoppingBag,
+  Handshake,
+  Ticket,
+  Video,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
@@ -43,6 +46,9 @@ const adminNavItems = [
   { title: "Programme modules", url: "/dashboard/programme-modules", icon: Layers },
   { title: "Bank transfers", url: "/dashboard/bank-transfers", icon: Landmark },
   { title: "Feedback", url: "/dashboard/feedback", icon: MessageSquareText },
+  { title: "Partner enquiries", url: "/dashboard/partners", icon: Handshake },
+  { title: "Sponsor codes", url: "/dashboard/coupons", icon: Ticket },
+  { title: "Webinar", url: "/dashboard/webinar", icon: Video },
   { title: "Users", url: "/dashboard/users", icon: Users },
   { title: "Analytics", url: "/dashboard/analytics", icon: BarChart3 },
   { title: "Revenue", url: "/dashboard/revenue", icon: Wallet },
@@ -67,6 +73,9 @@ const superAdminNavItems = [
   { title: "Programme modules", url: "/dashboard/programme-modules", icon: Layers },
   { title: "Bank transfers", url: "/dashboard/bank-transfers", icon: Landmark },
   { title: "Feedback", url: "/dashboard/feedback", icon: MessageSquareText },
+  { title: "Partner enquiries", url: "/dashboard/partners", icon: Handshake },
+  { title: "Sponsor codes", url: "/dashboard/coupons", icon: Ticket },
+  { title: "Webinar", url: "/dashboard/webinar", icon: Video },
   { title: "Events & Gallery", url: "/dashboard/events-gallery", icon: Image },
   { title: "Testimonials", url: "/dashboard/testimonials", icon: MessageSquare },
   { title: "Our Team", url: "/dashboard/faculty", icon: GraduationCap },

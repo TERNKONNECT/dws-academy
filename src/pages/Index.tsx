@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import MainLayout from "@/components/layouts/MainLayout";
 import HeroSection from "@/components/home/HeroSection";
 import TrustStrip from "@/components/home/TrustStrip";
+import PromoVideo from "@/components/home/PromoVideo";
 import LearningPaths from "@/components/home/LearningPaths";
 import FeaturedCourses from "@/components/home/FeaturedCourses";
 import IntakeCalendar from "@/components/home/IntakeCalendar";
@@ -63,6 +64,7 @@ const Index = () => {
     <MainLayout>
       <HeroSection />
       <TrustStrip />
+      <PromoVideo />
       <LearningPaths />
       <FeaturedCourses courses={courses} loading={loadingCourses} />
       <IntakeCalendar />

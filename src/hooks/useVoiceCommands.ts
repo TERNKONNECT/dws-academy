@@ -168,7 +168,7 @@ export function useVoiceCommands(
       }
       recognitionRef.current = null;
     };
-  }, [enabled]);
+  }, [enabled, startRecognition]);
 
   return { isListening, lastTranscript, isSupported, startRecognition };
 }

@@ -63,6 +63,42 @@ export interface ProgrammeSummary {
   innerCircleUrl: string;
   schedule: ScheduleItem[];
   modules: ProgrammeModule[];
+  progress?: LearnerProgress;
+  certificate?: {
+    eligible: boolean;
+    modulesDone: number;
+    /** Finished courses still waiting for the compulsory review. */
+    reviewsMissing?: { courseId: string; title: string }[];
+    modulesTotal: number;
+    certificate: ProgrammeCertificate | null;
+  };
+  liveBookingLink?: string;
+  book?: { included: boolean; details?: BookDelivery | null; sentAt?: string | null };
+}
+
+export interface LearnerProgress {
+  lessonsDone: number;
+  lessonsTotal: number;
+  coursesDone: number;
+  coursesTotal: number;
+  percent: number;
+  lastActiveAt: string | null;
+  stage: "not_started" | "learning" | "nearly_done" | "finished";
+}
+
+export interface BookDelivery {
+  fullName: string;
+  phone: string;
+  address: string;
+  city: string;
+  state: string;
+}
+
+export interface ProgrammeCertificate {
+  certificateId: string;
+  studentName: string;
+  programmeName: string;
+  issuedAt: string;
 }
 
 export interface AdminLearner {
@@ -80,6 +116,10 @@ export interface AdminLearner {
   source: string;
   instalmentsGranted: number;
   manualBilling: boolean;
+  complimentary?: boolean;
+  book?: BookDelivery | null;
+  bookSentAt?: string | null;
+  progress?: LearnerProgress | null;
   createdAt: string;
 }
 
@@ -91,7 +131,11 @@ export interface AdminLearnersResponse {
     dueThisWeek: number;
     paused: number;
     collected: number;
+    complimentary?: number;
+    nearlyDone?: number;
+    finished?: number;
   };
+  liveBookingLink?: string;
   programmes: ProgrammePlan[];
   intakes: Intake[];
 }
@@ -151,6 +195,7 @@ export const programmesApi = {
     sendWelcome?: boolean;
     instalmentsGranted?: number;
     manualBilling?: boolean;
+    complimentary?: boolean;
   }): Promise<{ message: string; accountCreated: boolean; id: string }> =>
     api.post("/api/programmes/admin/learners", body).then((r) => r.data),
 
@@ -193,6 +238,18 @@ export const programmesApi = {
 
   adminModules: (): Promise<{ courses: ModuleCourse[]; moduleCount: number }> =>
     api.get("/api/programmes/admin/modules").then((r) => r.data),
+
+  sendBook: (id: string, details: BookDelivery): Promise<{ message: string; details: BookDelivery }> =>
+    api.post(`/api/programmes/my/${id}/book`, details).then((r) => r.data),
+
+  getCertificate: (id: string): Promise<{ certificate: ProgrammeCertificate }> =>
+    api.post(`/api/programmes/my/${id}/certificate`).then((r) => r.data),
+
+  adminSaveBookingLink: (liveBookingLink: string): Promise<{ liveBookingLink: string; message: string }> =>
+    api.put("/api/programmes/admin/settings", { liveBookingLink }).then((r) => r.data),
+
+  adminSendBookingLink: (): Promise<{ sent: number; message: string }> =>
+    api.post("/api/programmes/admin/send-booking-link").then((r) => r.data),
 
   adminSetModule: (courseId: string, programmeModule: number | null) =>
     api.put("/api/programmes/admin/modules", { courseId, programmeModule }).then((r) => r.data),

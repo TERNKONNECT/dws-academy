@@ -26,7 +26,7 @@ const Scholarships = () => {
               Apply for a scholarship
             </Link>
             <Link
-              to="/contact"
+              to="/partners"
               className="inline-flex h-12 items-center rounded-full border-2 border-[#141414] px-7 text-[15px] font-extrabold transition-transform hover:-translate-y-0.5"
             >
               Sponsor a seat or train your team

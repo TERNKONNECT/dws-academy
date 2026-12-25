@@ -30,7 +30,9 @@ const CourseLearning = () => {
   const { courseId } = useParams<{ courseId: string }>();
   const [course, setCourse] = useState<Course | null>(null);
   const [currentLessonId, setCurrentLessonId] = useState<string | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(
+    () => typeof window === "undefined" || window.innerWidth >= 768,
+  );
   const [loading, setLoading] = useState(true);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -77,8 +79,14 @@ const CourseLearning = () => {
           }
           if (firstIncomplete) break;
         }
+        // A finished course opens on the Congratulations screen (Get my certificate);
+        // the lessons stay one tap away in the side list.
+        const finished =
+          !firstIncomplete &&
+          Boolean(enrollment?.isCompleted) &&
+          c.modules.some((m) => m.lessons.length > 0);
         setCurrentLessonId(
-          firstIncomplete || c.modules[0]?.lessons[0]?.id || null,
+          finished ? null : firstIncomplete || c.modules[0]?.lessons[0]?.id || null,
         );
       }
       setLoading(false);
@@ -263,10 +271,6 @@ const CourseLearning = () => {
     }
   }, [completeLesson, completeModule, toast]);
 
-  useEffect(() => {
-    if (!currentLesson) return;
-  }, [currentLessonId]);
-
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
@@ -347,7 +351,8 @@ const CourseLearning = () => {
       if (quizModule?.quizId) {
         navigateRef.current(`/learn/${cId}/quiz/${quizModule.quizId}`);
       }
-      // Otherwise this was the last lesson and there is no quiz — stay put.
+      // Last lesson and no quiz: show the Congratulations screen.
+      else setCurrentLessonId(null);
     }
   }, []);
 
@@ -573,7 +578,7 @@ const CourseLearning = () => {
                 </div>
               </div>
             </div>
-          ) : !currentLesson && hasQuizzes && allLessonsComplete ? (
+          ) : !currentLesson && hasQuizzes && allLessonsComplete && !enrollment?.isCompleted ? (
             <div className="flex items-center justify-center min-h-full p-8">
               <div className="text-center space-y-6 max-w-md">
                 <div className="h-20 w-20 rounded-full bg-primary flex items-center justify-center mx-auto">
@@ -663,7 +668,7 @@ const CourseLearning = () => {
                 </div>
               )}
 
-              <div className="flex items-center justify-between pt-4 border-t">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t">
                 <Button
                   variant="outline"
                   disabled={currentIndex === 0}
@@ -677,14 +682,14 @@ const CourseLearning = () => {
                 </Button>
                 {courseId && !isLessonCompleted(courseId, currentLesson.id) ? (
                   <Button
-                    className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold border-0 rounded-full gap-2"
+                    className="order-first w-full sm:order-none sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground font-bold border-0 rounded-full gap-2"
                     onClick={handleMarkComplete}
                     disabled={!isVideoEnded}
                   >
                     <CheckCircle2 className="h-4 w-4" /> Mark as Complete
                   </Button>
                 ) : (
-                  <Badge variant="secondary" className="gap-1 px-3 py-1">
+                  <Badge variant="secondary" className="order-first sm:order-none gap-1 px-3 py-1">
                     <CheckCircle2 className="h-3 w-3 text-accent" />{" "}
                     Completed
                   </Badge>
@@ -754,7 +759,7 @@ const CourseLearning = () => {
                 <p className="text-muted-foreground">
                   You've completed all lessons in this course.
                 </p>
-                {enrollment?.isCompleted ? (
+                {enrollment?.isCompleted || !course.modules.some((m) => m.quizId) ? (
                   <div className="space-y-2">
                     <Link to={`/certificate/${courseId}`}>
                       <Button

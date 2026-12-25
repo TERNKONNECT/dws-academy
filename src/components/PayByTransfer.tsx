@@ -18,7 +18,14 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export type TransferScope =
   | { kind: "programme"; plans: ProgrammePlan[] }
   | { kind: "course"; course: Course }
-  | { kind: "book" };
+  | { kind: "book" }
+  | {
+      kind: "sponsorship";
+      pack: { key: string; name: string; price: number };
+      seats: number;
+      organisation: string;
+      contact: { name: string; email: string; phone: string };
+    };
 
 type Person = { name: string; email: string; phone: string };
 const blank = (): Person => ({ name: "", email: "", phone: "" });
@@ -47,7 +54,18 @@ const programmeOptions = (plans: ProgrammePlan[]) =>
  * Every field is required except the optional note. The team approves it in
  * Admin › Bank transfers, which onboards the person like a Paystack payment.
  */
-const PayByTransfer = ({ scope, className = "" }: { scope: TransferScope; className?: string }) => {
+const PayByTransfer = ({
+  scope,
+  className = "",
+  hideCallout = false,
+  openSignal = 0,
+}: {
+  scope: TransferScope;
+  className?: string;
+  /** For a page that opens the form from its own button (the Partner with us page). */
+  hideCallout?: boolean;
+  openSignal?: number;
+}) => {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [bank, setBank] = useState<BankDetails | null>(null);
@@ -69,9 +87,12 @@ const PayByTransfer = ({ scope, className = "" }: { scope: TransferScope; classN
 
   const options = scope.kind === "programme" ? programmeOptions(scope.plans) : [];
   const chosen = options.find((o) => o.value === choice);
-  const count = sponsor && scope.kind !== "book" ? people.length : 1;
+  const isSponsorship = scope.kind === "sponsorship";
+  const count = scope.kind === "sponsorship" ? scope.seats : sponsor && scope.kind !== "book" ? people.length : 1;
   const amount =
-    scope.kind === "book"
+    scope.kind === "sponsorship"
+      ? scope.pack.price * scope.seats
+      : scope.kind === "book"
       ? BOOK_PRICE * Math.max(1, Number(copies) || 1)
       : scope.kind === "course"
         ? Number(scope.course.price) * count
@@ -79,11 +100,23 @@ const PayByTransfer = ({ scope, className = "" }: { scope: TransferScope; classN
           ? Number(typedAmount) || 0
           : (chosen?.amount ?? 0) * count;
   const item =
-    scope.kind === "book"
+    scope.kind === "sponsorship"
+      ? `Sponsorship: ${scope.seats} ${scope.pack.name} ${scope.seats === 1 ? "place" : "places"} for ${scope.organisation}`
+      : scope.kind === "book"
       ? `Money on the Table, ${copies} ${Number(copies) === 1 ? "copy" : "copies"}`
       : scope.kind === "course"
         ? scope.course.title
         : chosen ? `${chosen.label.split(":")[0]}, ${chosen.instalment ? "instalment" : "full payment"}` : "";
+
+  // The Partner with us page opens this form from its own button, with the sponsor's details filled in.
+  useEffect(() => {
+    if (!openSignal || scope.kind !== "sponsorship") return;
+    setMe({ ...scope.contact });
+    setStep(1);
+    setError("");
+    setOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openSignal]);
 
   useEffect(() => {
     if (step === 2 && !bank) transfersApi.bankDetails().then(setBank).catch(() => setBank(null));
@@ -109,7 +142,7 @@ const PayByTransfer = ({ scope, className = "" }: { scope: TransferScope; classN
       if (n > chosen.max * count) return setError(`The most you can pay is the full ${naira(chosen.max * count)}.`);
     }
     if (scope.kind === "book" && !delivery.trim()) return setError("Please tell us where to deliver your book.");
-    if (sponsor && scope.kind !== "book") {
+    if (sponsor && scope.kind !== "book" && scope.kind !== "sponsorship") {
       if (people.some((p) => !p.name.trim() || !EMAIL_RE.test(p.email.trim()) || !p.phone.trim()))
         return setError("Please give a full name, a valid email address and a phone number for each person.");
       const emails = people.map((p) => p.email.trim().toLowerCase());
@@ -127,7 +160,12 @@ const PayByTransfer = ({ scope, className = "" }: { scope: TransferScope; classN
     data.append("name", me.name);
     data.append("email", me.email);
     data.append("phone", me.phone);
-    if (scope.kind === "course") {
+    if (scope.kind === "sponsorship") {
+      data.append("payingFor", "sponsorship");
+      data.append("sponsorPackage", scope.pack.key);
+      data.append("seats", String(scope.seats));
+      data.append("organisation", scope.organisation);
+    } else if (scope.kind === "course") {
       data.append("payingFor", "course");
       data.append("courseIds", scope.course.id);
     } else if (scope.kind === "book") {
@@ -140,7 +178,7 @@ const PayByTransfer = ({ scope, className = "" }: { scope: TransferScope; classN
       data.append("programmeSlug", slug);
       data.append("option", option);
     }
-    if (sponsor && scope.kind !== "book") data.append("people", JSON.stringify(people));
+    if (sponsor && scope.kind !== "book" && scope.kind !== "sponsorship") data.append("people", JSON.stringify(people));
     data.append("amount", String(amount));
     data.append("paidOn", paidOn);
     data.append("note", note);
@@ -186,15 +224,17 @@ const PayByTransfer = ({ scope, className = "" }: { scope: TransferScope; classN
 
   return (
     <>
+      {!hideCallout && (
       <div className={`rounded-2xl border border-border bg-card p-4 ${className}`}>
         <p className="font-bold">Having trouble paying with Paystack?</p>
         <p className="mt-1 text-[14px] text-muted-foreground">
-          That is okay, you can pay by bank transfer instead. Fill in a short form, and we will show you where to pay.
+          You can pay by bank transfer instead. Fill in a short form and we will show you where to pay.
         </p>
         <Button variant="outline" size="sm" className="mt-3" onClick={() => setOpen(true)}>
           <Landmark className="mr-2 h-4 w-4" /> Pay by bank transfer
         </Button>
       </div>
+      )}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[92vh] max-w-xl overflow-y-auto">
@@ -252,6 +292,13 @@ const PayByTransfer = ({ scope, className = "" }: { scope: TransferScope; classN
                   </div>
                 </fieldset>
               )}
+              {scope.kind === "sponsorship" && (
+                <p className="rounded-xl bg-muted/60 px-3 py-3 text-[15px]">
+                  Sponsoring <strong>{scope.seats} {scope.pack.name} {scope.seats === 1 ? "place" : "places"}</strong> for{" "}
+                  {scope.organisation}: {naira(scope.pack.price)} each, <strong>{naira(amount)}</strong> in all. Once we confirm
+                  your transfer, we email you a sponsor code to share.
+                </p>
+              )}
               {scope.kind === "course" && (
                 <p className="rounded-xl bg-muted/60 px-3 py-3 text-[15px]">
                   Paying for <strong>{scope.course.title}</strong>, {naira(Number(scope.course.price))} per person
@@ -270,7 +317,7 @@ const PayByTransfer = ({ scope, className = "" }: { scope: TransferScope; classN
                 </>
               )}
 
-              {scope.kind !== "book" && (
+              {scope.kind !== "book" && !isSponsorship && (
                 <fieldset>
                   <legend className={label}>Who is this payment for?</legend>
                   <p className="mt-1 text-[13px] text-muted-foreground">

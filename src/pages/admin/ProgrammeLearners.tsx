@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { GraduationCap, Layers, Mail, MoreHorizontal, Plus } from "lucide-react";
+import { CalendarClock, Gift, GraduationCap, Layers, Mail, MoreHorizontal, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -63,7 +63,18 @@ const emptyForm = {
   // "auto" = open what the amount covers; otherwise a number of instalments' worth.
   open: "auto",
   manualBilling: false,
+  // Free or test access (no payment, every module open, nothing counted as revenue).
+  complimentary: false,
 };
+
+const STAGE: Record<string, { label: string; className: string }> = {
+  not_started: { label: "Not started", className: "bg-muted text-muted-foreground hover:bg-muted" },
+  learning: { label: "Learning", className: "bg-sky-100 text-sky-900 hover:bg-sky-100" },
+  nearly_done: { label: "Nearly done", className: "bg-yellow-100 text-yellow-900 hover:bg-yellow-100" },
+  finished: { label: "Finished", className: "bg-emerald-100 text-emerald-900 hover:bg-emerald-100" },
+};
+
+type Filter = "all" | "nearly_done" | "finished" | "book";
 
 const ProgrammeLearners = () => {
   const role = useAuthStore((s) => s.user?.role);
@@ -75,6 +86,10 @@ const ProgrammeLearners = () => {
   const [payFor, setPayFor] = useState<AdminLearner | null>(null);
   const [payAmount, setPayAmount] = useState("");
   const [payNote, setPayNote] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [bookingLink, setBookingLink] = useState("");
+  const [bookFor, setBookFor] = useState<AdminLearner | null>(null);
 
   const load = useCallback(() => {
     programmesApi
@@ -100,12 +115,13 @@ const ProgrammeLearners = () => {
         phone: form.phone.trim(),
         programmeSlug: form.programmeSlug,
         intake: form.intake || undefined,
-        amountPaid: Number(form.amountPaid.replace(/[^\d.]/g, "")),
+        amountPaid: form.complimentary ? 0 : Number(form.amountPaid.replace(/[^\d.]/g, "")),
         paidAt: form.paidAt || undefined,
         note: form.note,
         sendWelcome: form.sendWelcome,
         instalmentsGranted: form.open === "auto" ? 0 : Number(form.open),
         manualBilling: form.manualBilling,
+        complimentary: form.complimentary,
       });
       toast.success(res.message);
       setAddOpen(false);
@@ -239,7 +255,32 @@ const ProgrammeLearners = () => {
     }
   };
 
+  const saveBookingLink = async (andSend: boolean) => {
+    setSaving(true);
+    try {
+      const res = await programmesApi.adminSaveBookingLink(bookingLink.trim());
+      toast.success(res.message);
+      if (andSend && res.liveBookingLink) {
+        const sent = await programmesApi.adminSendBookingLink();
+        toast.success(sent.message);
+      }
+      setBookingOpen(false);
+      load();
+    } catch (err) {
+      toast.error(errorMessage(err, "Couldn't save the booking link"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const stats = data?.stats;
+  const shown = (data?.learners ?? []).filter((l) =>
+    filter === "all"
+      ? true
+      : filter === "book"
+        ? l.programme?.slug === "professional-year"
+        : l.progress?.stage === filter,
+  );
   const selectedPlan = data?.programmes.find((p) => p.slug === form.programmeSlug);
 
   return (
@@ -251,7 +292,7 @@ const ProgrammeLearners = () => {
             <h1 className="text-2xl font-bold text-foreground">Programme learners</h1>
           </div>
           <p className="ml-9 text-sm text-muted-foreground">
-            Hybrid 3-month and 12-month learners, what they've paid and what's due
+            Hybrid 3-month and 12-month learners: what they have paid, what is due and how far they are
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -266,6 +307,18 @@ const ProgrammeLearners = () => {
             </Button>
           )}
           {canEdit && (
+            <Button
+              variant="outline"
+              className="gap-2"
+              onClick={() => {
+                setBookingLink(data?.liveBookingLink ?? "");
+                setBookingOpen(true);
+              }}
+            >
+              <CalendarClock className="h-4 w-4" aria-hidden="true" /> Live sessions booking link
+            </Button>
+          )}
+          {canEdit && (
             <Button className="gap-2 font-bold" onClick={() => setAddOpen(true)}>
               <Plus className="h-4 w-4" aria-hidden="true" /> Add a learner who paid before
             </Button>
@@ -273,13 +326,15 @@ const ProgrammeLearners = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-7">
         {[
           ["On a programme", stats?.total ?? "–"],
           ["Paid in full", stats?.paidInFull ?? "–"],
           ["Due in the next 7 days", stats?.dueThisWeek ?? "–"],
           ["Paused", stats?.paused ?? "–"],
           ["Collected", stats ? naira(stats.collected) : "–"],
+          ["Nearly done (80%+)", stats?.nearlyDone ?? "–"],
+          ["Finished", stats?.finished ?? "–"],
         ].map(([label, value]) => (
           <Card key={label as string}>
             <CardContent className="p-4">
@@ -287,6 +342,27 @@ const ProgrammeLearners = () => {
               <p className="mt-1 text-2xl font-extrabold text-foreground">{value}</p>
             </CardContent>
           </Card>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
+        {(
+          [
+            ["all", "Everyone"],
+            ["nearly_done", "Nearly done"],
+            ["finished", "Finished"],
+            ["book", "12-month (book)"],
+          ] as [Filter, string][]
+        ).map(([key, label]) => (
+          <Button
+            key={key}
+            size="sm"
+            variant={filter === key ? "default" : "outline"}
+            aria-pressed={filter === key}
+            onClick={() => setFilter(key)}
+          >
+            {label}
+          </Button>
         ))}
       </div>
 
@@ -311,12 +387,20 @@ const ProgrammeLearners = () => {
                     <TableHead>Paid</TableHead>
                     <TableHead>Next due</TableHead>
                     <TableHead>How</TableHead>
+                    <TableHead>Progress</TableHead>
                     <TableHead>Status</TableHead>
                     {canEdit && <TableHead className="w-12"><span className="sr-only">Actions</span></TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {data.learners.map((l) => (
+                  {shown.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={canEdit ? 8 : 7} className="py-8 text-center text-sm text-muted-foreground">
+                        No learners match this filter yet.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  {shown.map((l) => (
                     <TableRow key={l.id}>
                       <TableCell>
                         <div className="font-semibold text-foreground">{l.user?.name}</div>
@@ -330,7 +414,7 @@ const ProgrammeLearners = () => {
                         <div className="text-xs text-muted-foreground">{l.intake}</div>
                       </TableCell>
                       <TableCell>
-                        <div className="font-semibold">{naira(l.amountPaid)}</div>
+                        <div className="font-semibold">{l.complimentary ? "Free access" : naira(l.amountPaid)}</div>
                         <div className="text-xs text-muted-foreground">
                           of {naira(l.programme?.price ?? 0)}
                           {l.paymentMode === "instalment" && l.instalmentCount
@@ -342,12 +426,50 @@ const ProgrammeLearners = () => {
                         {l.status === "paid" ? "—" : l.manualBilling ? "Managed by team" : shortDate(l.nextDueAt)}
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
-                        {l.source === "admin" ? "Added by team" : l.paymentMode === "full" ? "Paystack, in full" : "Paystack, monthly"}
+                        {l.source === "complimentary"
+                          ? "Free / test access"
+                          : l.source === "sponsored"
+                            ? "Sponsor code"
+                            : l.source === "admin"
+                              ? "Added by team"
+                              : l.paymentMode === "full"
+                                ? "Paystack, in full"
+                                : "Paystack, monthly"}
                         {l.instalmentCount ? (
                           <div className="text-xs">
-                            Modules open: {l.instalmentsPaid >= l.instalmentCount ? "all" : `${l.instalmentsPaid} of ${l.instalmentCount} sets`}
+                            Modules open:{" "}
+                            {Math.max(l.instalmentsPaid, l.instalmentsGranted || 0) >= l.instalmentCount
+                              ? "all"
+                              : `${Math.max(l.instalmentsPaid, l.instalmentsGranted || 0)} of ${l.instalmentCount} sets`}
                           </div>
                         ) : null}
+                      </TableCell>
+                      <TableCell>
+                        {l.progress ? (
+                          <div className="min-w-[130px]">
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="font-semibold">{l.progress.percent}%</span>
+                              <Badge className={STAGE[l.progress.stage]?.className}>{STAGE[l.progress.stage]?.label}</Badge>
+                            </div>
+                            <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                              <div className="h-full rounded-full bg-yellow-400" style={{ width: `${l.progress.percent}%` }} />
+                            </div>
+                            <div className="mt-1 text-[11px] text-muted-foreground">
+                              {l.progress.lastActiveAt ? `Last lesson ${shortDate(l.progress.lastActiveAt)}` : "No lessons yet"}
+                            </div>
+                          </div>
+                        ) : (
+                          "—"
+                        )}
+                        {l.programme?.slug === "professional-year" && (
+                          <button
+                            type="button"
+                            className="mt-1 text-left text-[11px] font-semibold underline underline-offset-2"
+                            onClick={() => setBookFor(l)}
+                          >
+                            {l.book ? "Book: address received" : "Book: no address yet"}
+                          </button>
+                        )}
                       </TableCell>
                       <TableCell>
                         <Badge className={STATUS[l.status]?.className}>{STATUS[l.status]?.label ?? l.status}</Badge>
@@ -409,6 +531,22 @@ const ProgrammeLearners = () => {
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4">
+            <label className="flex items-start gap-2 rounded-lg border border-yellow-300 bg-yellow-50 p-3 text-sm">
+              <Checkbox
+                className="mt-0.5"
+                checked={form.complimentary}
+                onCheckedChange={(v) => set("complimentary", v === true)}
+              />
+              <span>
+                <span className="flex items-center gap-1.5 font-semibold">
+                  <Gift className="h-4 w-4" aria-hidden="true" /> Free / test access
+                </span>
+                <span className="block text-muted-foreground">
+                  For your own test account, staff or guests. Every module opens, there is nothing to pay,
+                  no reminders, and it is not counted as money collected.
+                </span>
+              </span>
+            </label>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label htmlFor="pl-name">Full name</Label>
@@ -451,6 +589,7 @@ const ProgrammeLearners = () => {
                 </SelectContent>
               </Select>
             </div>
+            {!form.complimentary && (<>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label htmlFor="pl-amount">Amount paid so far (₦)</Label>
@@ -499,10 +638,11 @@ const ProgrammeLearners = () => {
                 onCheckedChange={(v) => set("manualBilling", v === true)}
               />
               <span>
-                I'll manage this learner's payments myself
+                I will manage this learner's payments myself
                 <span className="block text-muted-foreground">No due dates, automatic reminders or pausing. Open more modules from their row when they pay.</span>
               </span>
             </label>
+            </>)}
             <div className="grid gap-1.5">
               <Label htmlFor="pl-note">Note for the team (optional)</Label>
               <Textarea id="pl-note" rows={2} value={form.note} onChange={(e) => set("note", e.target.value)} />
@@ -517,11 +657,72 @@ const ProgrammeLearners = () => {
             <Button
               className="font-bold"
               onClick={submitAdd}
-              disabled={saving || !form.name || !form.email || !form.amountPaid}
+              disabled={saving || !form.name || !form.email || (!form.complimentary && !form.amountPaid)}
             >
-              {saving ? "Adding…" : "Add learner"}
+              {saving ? "Adding…" : form.complimentary ? "Give free access" : "Add learner"}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={bookingOpen} onOpenChange={setBookingOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Live sessions booking link</DialogTitle>
+            <DialogDescription>
+              Paste the Google Calendar booking link for live classes and one-to-one mentorship. It shows on
+              every learner's programme page and goes into the "Your live classes are waiting" email that
+              learners get when they reach 80% of their online classes.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-1.5">
+            <Label htmlFor="pl-booking">Booking link</Label>
+            <Input
+              id="pl-booking"
+              type="url"
+              placeholder="https://calendar.google.com/..."
+              value={bookingLink}
+              onChange={(e) => setBookingLink(e.target.value)}
+            />
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => saveBookingLink(false)} disabled={saving}>
+              Save only
+            </Button>
+            <Button className="font-bold" onClick={() => saveBookingLink(true)} disabled={saving || !bookingLink.trim()}>
+              Save and email learners who are nearly done
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(bookFor)} onOpenChange={(open) => !open && setBookFor(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Book delivery: {bookFor?.user?.name}</DialogTitle>
+            <DialogDescription>Money on the Table, free with the 12-month programme.</DialogDescription>
+          </DialogHeader>
+          {bookFor?.book ? (
+            <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2 text-sm">
+              <dt className="text-muted-foreground">Name</dt>
+              <dd>{bookFor.book.fullName}</dd>
+              <dt className="text-muted-foreground">Phone</dt>
+              <dd>{bookFor.book.phone}</dd>
+              <dt className="text-muted-foreground">Address</dt>
+              <dd>{bookFor.book.address}</dd>
+              <dt className="text-muted-foreground">City</dt>
+              <dd>{bookFor.book.city}</dd>
+              <dt className="text-muted-foreground">State</dt>
+              <dd>{bookFor.book.state}</dd>
+              <dt className="text-muted-foreground">Sent</dt>
+              <dd>{shortDate(bookFor.bookSentAt ?? null)}</dd>
+            </dl>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              They have not sent their delivery details yet. They are asked on their programme page and in the
+              80% email.
+            </p>
+          )}
         </DialogContent>
       </Dialog>
 

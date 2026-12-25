@@ -1,3 +1,4 @@
+import RouteMeta from "./components/RouteMeta";
 import { Suspense, lazy } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, HashRouter, Route, Routes } from "react-router-dom";
@@ -80,6 +81,13 @@ const ProgrammeLearners = lazy(() => import("./pages/admin/ProgrammeLearners"));
 const BankTransfers = lazy(() => import("./pages/admin/BankTransfers"));
 const FeedbackAdmin = lazy(() => import("./pages/admin/Feedback"));
 const ProgrammeModules = lazy(() => import("./pages/admin/ProgrammeModules"));
+const PartnerEnquiries = lazy(() => import("./pages/admin/PartnerEnquiries"));
+const SponsorCodes = lazy(() => import("./pages/admin/SponsorCodes"));
+const WebinarAdmin = lazy(() => import("./pages/admin/WebinarAdmin"));
+const Partners = lazy(() => import("./pages/Partners"));
+const Webinar = lazy(() => import("./pages/Webinar"));
+const FacultyPage = lazy(() => import("./pages/FacultyPage"));
+const ProgrammeCertificatePage = lazy(() => import("./pages/ProgrammeCertificatePage"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -111,6 +119,7 @@ const App = () => (
           <Sonner />
           <Router>
             <ScrollToHash />
+            <RouteMeta />
             {/* One page throwing must not blank the whole site. */}
             <ErrorBoundary>
               <Suspense fallback={<RouteFallback />}>
@@ -137,6 +146,17 @@ const App = () => (
                   <Route path="/faq" element={<FAQ />} />
                   <Route path="/join" element={<Join />} />
                   <Route path="/free-class" element={<FreeClass />} />
+                  <Route path="/partners" element={<Partners />} />
+                  <Route path="/webinar" element={<Webinar />} />
+                  <Route path="/faculty/:slug" element={<FacultyPage />} />
+                  <Route
+                    path="/programme-certificate/:id"
+                    element={
+                      <ProtectedRoute>
+                        <ProgrammeCertificatePage />
+                      </ProtectedRoute>
+                    }
+                  />
                   <Route
                     path="/payment/success"
                     element={
@@ -274,6 +294,9 @@ const App = () => (
                     />
                     <Route path="programme-learners" element={<ProgrammeLearners />} />
                     <Route path="bank-transfers" element={<BankTransfers />} />
+                    <Route path="partners" element={<PartnerEnquiries />} />
+                    <Route path="coupons" element={<StrictAdminRoute><SponsorCodes /></StrictAdminRoute>} />
+                    <Route path="webinar" element={<WebinarAdmin />} />
                     <Route path="feedback" element={<FeedbackAdmin />} />
                     <Route path="programme-modules" element={<ProgrammeModules />} />
                     <Route

@@ -17,6 +17,7 @@ import MainLayout from "@/components/layouts/MainLayout";
 import CourseCard from "@/components/CourseCard";
 import { api } from "@/services/api";
 import type { Course } from "@/types";
+import SponsorCode from "@/components/SponsorCode";
 
 const RATING_THRESHOLDS = [4, 3, 2, 1];
 
@@ -216,6 +217,7 @@ const Courses = () => {
           <p className="text-muted-foreground">
             Find the perfect course to advance your skills
           </p>
+          <SponsorCode className="mt-3 max-w-xl" />
         </div>
 
         <div className="flex flex-col md:flex-row gap-4 mb-6">
@@ -229,8 +231,8 @@ const Courses = () => {
                 onChange={(e) => setQuery(e.target.value)}
               />
             </div>
-            <Button type="submit">
-              <SlidersHorizontal className="h-4 w-4 md:mr-2" />
+            <Button type="submit" aria-label="Search">
+              <Search className="h-4 w-4 md:mr-2" aria-hidden="true" />
               <span className="hidden md:inline">Search</span>
             </Button>
           </form>

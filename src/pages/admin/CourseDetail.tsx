@@ -59,6 +59,7 @@ const CourseDetail = () => {
   const [thumbProgress, setThumbProgress] = useState(0);
   const form = useForm<CourseFormData>({ resolver: zodResolver(courseSchema) });
   const pricingType = form.watch("pricingType");
+  const { reset } = form;
 
   useEffect(() => {
     if (!id) return;
@@ -67,7 +68,7 @@ const CourseDetail = () => {
       .then((c) => {
         setCourse(c);
         setWhatYouLearn(c.whatYouLearn ?? []);
-        form.reset({
+        reset({
           title: c.title,
           description: c.description,
           difficulty: c.difficulty || "Beginner",
@@ -78,7 +79,7 @@ const CourseDetail = () => {
       })
       .catch(() => toast.error("Course not found"))
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id, reset]);
 
   const onSubmit = async (data: CourseFormData) => {
     if (!id) return;
