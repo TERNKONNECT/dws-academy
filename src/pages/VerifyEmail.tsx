@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getDeviceId } from "@/lib/device";
 import { errorMessage } from "@/lib/utils";
 import { Link, useSearchParams } from "react-router-dom";
 import { BookOpen, CheckCircle2, KeyRound } from "lucide-react";
@@ -46,7 +47,7 @@ const VerifyEmail = () => {
       const res = await fetch(`${API_URL}/api/auth/verify-email`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, otp }),
+        body: JSON.stringify({ email, otp, deviceId: getDeviceId() }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Verification failed");

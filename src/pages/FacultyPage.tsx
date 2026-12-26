@@ -39,7 +39,7 @@ const FacultyPage = () => {
 
   const record = faculty.lead ? people.find((p) => first(p.name) === first(faculty.lead!)) : undefined;
   const core = faculty.lead ? CORE_TEAM.find((p) => first(p.name) === first(faculty.lead!)) : undefined;
-  const photo = record?.avatar || core?.photo;
+  const photo = record?.avatar || core?.photo || faculty.leadPhoto;
   const role = record?.jobTitle || core?.role;
   const Icon = faculty.icon;
 

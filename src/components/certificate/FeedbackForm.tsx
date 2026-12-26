@@ -3,22 +3,26 @@ import { Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { feedbackApi, type FeedbackInput, type ReadyForMore } from "@/api/feedback";
+import { STARTERS, MIN_WORDS, answerProblem, ownWords } from "@/lib/reviewAnswers";
 
-const QUESTIONS: { key: "mostUseful" | "improve" | "recommend"; label: string; placeholder: string }[] = [
+const QUESTIONS: { key: "mostUseful" | "improve" | "recommend"; label: string; hint: string; example: string }[] = [
   {
     key: "mostUseful",
-    label: "What did you find most useful in this class?",
-    placeholder: "For example, a tip, an exercise or an idea you will use",
+    label: "1. Your journey",
+    hint: "Finish the sentence in your own words. This answer and your stars may appear on the course page.",
+    example: "Before this course, I priced events by guessing. Now, I build a budget with a profit margin before I quote.",
   },
   {
     key: "improve",
-    label: "What could we do better?",
-    placeholder: "Anything that was unclear, too long or missing",
+    label: "2. What would make it better?",
+    hint: "Private: only our team reads this.",
+    example: "This course would be even better if it had a downloadable budget template and a real wedding example.",
   },
   {
     key: "recommend",
-    label: "Would you recommend School of Events Africa to a friend? Why?",
-    placeholder: "Yes or no, and a few words on why",
+    label: "3. Would you recommend it?",
+    hint: "Private: only our team reads this.",
+    example: "I would recommend this course to new planners because it explains pricing in a simple, practical way.",
   },
 ];
 
@@ -47,23 +51,32 @@ const FeedbackForm = ({
 }) => {
   const [form, setForm] = useState<FeedbackInput>({
     rating: 0,
-    mostUseful: "",
-    improve: "",
-    recommend: "",
+    mostUseful: STARTERS.mostUseful,
+    improve: STARTERS.improve,
+    recommend: STARTERS.recommend,
     readyForMore: "" as ReadyForMore,
     comments: "",
   });
   const [error, setError] = useState("");
+  const [badField, setBadField] = useState("");
   const [saving, setSaving] = useState(false);
   const set = <K extends keyof FeedbackInput>(key: K, value: FeedbackInput[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
     setError("");
+    setBadField("");
   };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.rating) return setError("Please choose a star rating.");
-    if (QUESTIONS.some((q) => !form[q.key].trim())) return setError("Please answer the three questions.");
+    for (const q of QUESTIONS) {
+      const problem = answerProblem(form[q.key]);
+      if (problem) {
+        setBadField(q.key);
+        document.getElementById(`fb-${q.key}`)?.focus();
+        return setError(`${q.label.replace(/^\d+\.\s*/, "")}: ${problem}`);
+      }
+    }
     if (!form.readyForMore) return setError("Please tell us if you are ready to continue with the other courses.");
     setError("");
     setSaving(true);
@@ -71,7 +84,9 @@ const FeedbackForm = ({
       await feedbackApi.give(courseId, form);
       onDone(form);
     } catch (err) {
-      setError((err as { response?: { data?: { error?: string } } })?.response?.data?.error || "Something went wrong. Please try again.");
+      const data = (err as { response?: { data?: { error?: string; field?: string } } })?.response?.data;
+      setError(data?.error || "Something went wrong. Please try again.");
+      if (data?.field) setBadField(data.field);
       setSaving(false);
     }
   };
@@ -89,6 +104,10 @@ const FeedbackForm = ({
         )}
         <p className="mt-2 text-muted-foreground">
           It takes about two minutes. Your certificate is ready as soon as you send it.
+        </p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Your star rating and your answer to the first question may appear on the course page with your first name
+          and initial, to help others choose. Your other answers stay private with our team.
         </p>
       </div>
 
@@ -113,19 +132,46 @@ const FeedbackForm = ({
         </div>
       </fieldset>
 
-      {QUESTIONS.map((q) => (
-        <label key={q.key} className="block">
-          <span className="font-bold">{q.label}</span>
-          <Textarea
-            id={`fb-${q.key}`}
-            value={form[q.key]}
-            onChange={(e) => set(q.key, e.target.value)}
-            placeholder={q.placeholder}
-            rows={3}
-            className="mt-2 text-base"
-          />
-        </label>
-      ))}
+      {QUESTIONS.map((q) => {
+        const words = ownWords(form[q.key]);
+        const left = Math.max(0, MIN_WORDS - words);
+        const dots = form[q.key].includes("…");
+        return (
+          <div key={q.key}>
+            <label htmlFor={`fb-${q.key}`} className="font-bold">
+              {q.label}
+            </label>
+            <p id={`fb-${q.key}-hint`} className="mt-0.5 text-sm text-muted-foreground">
+              {q.hint}
+            </p>
+            <Textarea
+              id={`fb-${q.key}`}
+              value={form[q.key]}
+              onChange={(e) => set(q.key, e.target.value)}
+              aria-describedby={`fb-${q.key}-hint fb-${q.key}-count`}
+              aria-invalid={badField === q.key}
+              rows={3}
+              className={`mt-2 text-base ${badField === q.key ? "border-destructive" : ""}`}
+            />
+            <div className="mt-1 flex flex-wrap items-start justify-between gap-x-4 gap-y-1 text-[13px]">
+              <span className="text-muted-foreground">
+                <span className="font-semibold">Example:</span> {q.example}
+              </span>
+              <span
+                id={`fb-${q.key}-count`}
+                aria-live="polite"
+                className={left === 0 && !dots ? "font-semibold text-green-700 dark:text-green-400" : "text-muted-foreground"}
+              >
+                {dots
+                  ? "Replace the dots (…) with your words"
+                  : left > 0
+                    ? `${left} more ${left === 1 ? "word" : "words"} to go`
+                    : "Great, thank you"}
+              </span>
+            </div>
+          </div>
+        );
+      })}
 
       <fieldset>
         <legend className="font-bold">Are you ready to continue with the other courses?</legend>

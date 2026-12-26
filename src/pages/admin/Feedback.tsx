@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Star } from "lucide-react";
+import { Eye, EyeOff, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +21,20 @@ const Feedback = () => {
   const [rows, setRows] = useState<AdminFeedback[]>([]);
   const [loading, setLoading] = useState(true);
   const [readyOnly, setReadyOnly] = useState(false);
+  const [saving, setSaving] = useState("");
+
+  const toggleShown = async (r: AdminFeedback) => {
+    setSaving(r.id);
+    try {
+      const res = await feedbackApi.setHidden(r.id, !r.hidden);
+      setRows((list) => list.map((x) => (x.id === r.id ? { ...x, hidden: res.hidden } : x)));
+      toast.success(res.hidden ? "Hidden from the course page" : "Showing on the course page");
+    } catch (err) {
+      toast.error(errorMessage(err, "Couldn't change that. Please try again."));
+    } finally {
+      setSaving("");
+    }
+  };
 
   useEffect(() => {
     feedbackApi
@@ -38,7 +52,11 @@ const Feedback = () => {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Feedback</h1>
-        <p className="text-muted-foreground">What learners said when they finished a class.</p>
+        <p className="text-muted-foreground">
+          What learners said when they finished a class. Each star rating and "most useful" answer shows on its course
+          page with the learner's first name and initial, unless you hide it. "Could be better" and the other answers
+          are never shown.
+        </p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -63,7 +81,10 @@ const Feedback = () => {
               <CardContent className="space-y-3 p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-bold">{r.user?.name || "Learner"}</p>
+                    <p className="font-bold">
+                      {r.user?.name || "Learner"}
+                      {r.hidden && <span className="ml-2 text-xs font-semibold text-muted-foreground">(hidden from course page)</span>}
+                    </p>
                     <p className="text-sm text-muted-foreground break-words">
                       {r.user?.email} · {r.course?.title} · {new Date(r.createdAt).toLocaleDateString("en-GB")}
                     </p>
@@ -75,6 +96,16 @@ const Feedback = () => {
                       ))}
                     </span>
                     <Badge className={READY_CLS[r.readyForMore]}>{r.readyLabel}</Badge>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={saving === r.id}
+                      onClick={() => toggleShown(r)}
+                      aria-label={r.hidden ? "Show this review on the course page" : "Hide this review from the course page"}
+                    >
+                      {r.hidden ? <Eye className="mr-1.5 h-4 w-4" /> : <EyeOff className="mr-1.5 h-4 w-4" />}
+                      {r.hidden ? "Show on course page" : "Hide from course page"}
+                    </Button>
                   </div>
                 </div>
                 <dl className="grid gap-3 text-sm md:grid-cols-3">

@@ -24,6 +24,9 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  // A new phone or computer: the server emails a 6-digit code once.
+  const [needCode, setNeedCode] = useState(false);
+  const [deviceCode, setDeviceCode] = useState("");
   const login = useAuthStore((s) => s.login);
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -60,9 +63,13 @@ const Login = () => {
       });
       return;
     }
+    if (needCode && !/^\d{6}$/.test(deviceCode.trim())) {
+      toast({ title: "Enter your code", description: "Please enter the 6-digit code from your email.", variant: "destructive" });
+      return;
+    }
     setLoading(true);
     try {
-      const user = await login(email, password);
+      const user = await login(email, password, needCode ? deviceCode.trim() : undefined);
       toast({
         title: "Welcome back!",
         description: "You have been logged in successfully.",
@@ -75,6 +82,15 @@ const Login = () => {
         navigate(next || "/");
       }
     } catch (err: unknown) {
+      if (errorField(err, "code") === "DEVICE_CODE_REQUIRED") {
+        setNeedCode(true);
+        setDeviceCode("");
+        toast({
+          title: "Check your email",
+          description: "This is a new device. We have emailed you a 6-digit code to confirm it is you.",
+        });
+        return;
+      }
       if (errorField(err, "code") === "EMAIL_NOT_VERIFIED") {
         toast({
           title: "Email not verified",
@@ -163,12 +179,34 @@ const Login = () => {
                 Forgot password?
               </Link>
             </div>
+            {needCode && (
+              <div className="space-y-2 rounded-xl border border-primary/50 bg-primary/10 p-4">
+                <Label htmlFor="device-code" className="font-bold dark:text-white">
+                  Enter the 6-digit code we emailed you
+                </Label>
+                <p className="text-sm text-muted-foreground dark:text-gray-300">
+                  This is a new phone or computer for your account. You only need to do this once on this device. The
+                  code expires in 15 minutes.
+                </p>
+                <Input
+                  id="device-code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  value={deviceCode}
+                  onChange={(e) => setDeviceCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  placeholder="123456"
+                  className="text-center text-xl tracking-[0.4em] dark:bg-white/5 dark:border-white/10"
+                  autoFocus
+                />
+              </div>
+            )}
             <Button
               type="submit"
               className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold border-0 rounded-full"
               disabled={loading}
             >
-              {loading ? "Signing in..." : "Sign In"}
+              {loading ? "Signing in..." : needCode ? "Confirm and sign in" : "Sign In"}
             </Button>
           </form>
           <p className="text-center text-sm text-muted-foreground dark:text-gray-400 mt-6">

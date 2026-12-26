@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getDeviceId } from "@/lib/device";
 import { errorMessage } from "@/lib/utils";
 import { Link } from "react-router-dom";
 import { Mail, ArrowLeft, Lock } from "lucide-react";
@@ -81,7 +82,7 @@ const ForgotPassword = () => {
       const res = await fetch(`${API_URL}/api/auth/reset-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, otp, password }),
+        body: JSON.stringify({ email, otp, password, deviceId: getDeviceId() }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to reset password");

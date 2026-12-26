@@ -8,6 +8,8 @@ export interface FacultyArea {
   available: boolean;
   /** Faculty lead, matched by first name to the faculty records in the admin for the photo and bio. */
   lead?: string;
+  /** The lead's photo when they are not in the core team (a photo set in the admin still wins). */
+  leadPhoto?: string;
   /** Programme modules taught in this faculty. */
   modules: number[];
 }
@@ -51,6 +53,7 @@ export const FACULTIES: FacultyArea[] = [
     desc: "Documenting, marketing and storytelling for the modern event brand.",
     available: true,
     lead: "John Durodola",
+    leadPhoto: "/profiles/john.jpg",
     modules: [11],
   },
   {

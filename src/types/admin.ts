@@ -6,6 +6,8 @@ export interface AdminUser {
   avatar?: string;
   isBlocked: boolean;
   enrolledCourses: string[];
+  /** Course names for each enrolment (super-admin users list). */
+  courses?: { id: string; title: string; isCompleted: boolean; enrolledAt: string }[];
   quizScores: { quizId: string; score: number; total: number }[];
   createdAt: string;
   updatedAt: string;

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { getDeviceId } from "@/lib/device";
 import { persist } from "zustand/middleware";
 import type { User } from "@/types";
 import { AUTH_STORAGE_KEY, clearSession } from "@/lib/session";
@@ -9,7 +10,7 @@ interface AuthState {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<User>;
+  login: (email: string, password: string, deviceCode?: string) => Promise<User>;
   signup: (name: string, email: string, password: string) => Promise<string>;
   logout: () => void;
   setUser: (user: User) => void;
@@ -22,11 +23,11 @@ export const useAuthStore = create<AuthState>()(
       token: null,
       isAuthenticated: false,
 
-      login: async (email: string, password: string) => {
+      login: async (email: string, password: string, deviceCode?: string) => {
         const res = await fetch(`${API_URL}/api/auth/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
+          body: JSON.stringify({ email, password, deviceId: getDeviceId(), ...(deviceCode ? { deviceCode } : {}) }),
         });
 
         const data = await res.json();

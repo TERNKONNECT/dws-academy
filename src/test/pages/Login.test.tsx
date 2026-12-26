@@ -52,7 +52,7 @@ describe("Login page", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /sign in/i }));
 
-    await waitFor(() => expect(loginSpy).toHaveBeenCalledWith("ada@example.com", "password123"));
+    await waitFor(() => expect(loginSpy).toHaveBeenCalledWith("ada@example.com", "password123", undefined));
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/"));
   });
 
@@ -95,5 +95,25 @@ describe("Login page", () => {
         "/verify-email?email=unverified%40example.com",
       ),
     );
+  });
+
+  it("asks for the emailed code on a new device, then signs in with it", async () => {
+    const error = Object.assign(new Error("New device"), { code: "DEVICE_CODE_REQUIRED" });
+    const loginSpy = mockLogin()
+      .mockRejectedValueOnce(error)
+      .mockResolvedValueOnce({ role: "user" } as Awaited<ReturnType<AuthStoreState["login"]>>);
+    useAuthStore.setState({ login: loginSpy });
+
+    renderLogin();
+    fireEvent.change(screen.getByPlaceholderText(/you@example.com/i), { target: { value: "ada@example.com" } });
+    fireEvent.change(screen.getByPlaceholderText("••••••••"), { target: { value: "password123" } });
+    fireEvent.click(screen.getByRole("button", { name: /sign in/i }));
+
+    const codeBox = await screen.findByLabelText(/6-digit code/i);
+    fireEvent.change(codeBox, { target: { value: "12 34 56" } });
+    fireEvent.click(screen.getByRole("button", { name: /confirm and sign in/i }));
+
+    await waitFor(() => expect(loginSpy).toHaveBeenLastCalledWith("ada@example.com", "password123", "123456"));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/"));
   });
 });

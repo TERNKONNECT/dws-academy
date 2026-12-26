@@ -581,21 +581,28 @@ const CourseDetail = () => {
                 reviews.map((review) => (
                   <Card key={review.id}>
                     <CardContent className="p-4 flex gap-4">
-                      <img
-                        src={
-                          review.User?.avatar ||
-                          `https://api.dicebear.com/7.x/initials/svg?seed=${review.User?.name}`
-                        }
-                        alt={review.User?.name}
-                        className="h-10 w-10 rounded-full"
-                      />
+                      {review.User?.avatar ? (
+                        <img src={review.User.avatar} alt="" className="h-10 w-10 flex-none rounded-full object-cover" />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-primary/20 text-sm font-extrabold text-foreground"
+                        >
+                          {(review.User?.name || "L")
+                            .split(/\s+/)
+                            .map((w) => w[0])
+                            .slice(0, 2)
+                            .join("")
+                            .toUpperCase()}
+                        </span>
+                      )}
                       <div className="space-y-1 flex-1">
                         <div className="flex items-center justify-between">
                           <span className="font-medium text-sm">
                             {review.User?.name}
                           </span>
                           <span className="text-xs text-muted-foreground">
-                            {new Date(review.createdAt).toLocaleDateString()}
+                            {new Date(review.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
                           </span>
                         </div>
                         <div className="flex gap-0.5">

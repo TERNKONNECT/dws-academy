@@ -55,7 +55,7 @@ describe("VerifyEmail page (OTP entry)", () => {
       expect.stringContaining("/api/auth/verify-email"),
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ email: "ada@example.com", otp: "123456" }),
+        body: expect.stringContaining('"email":"ada@example.com","otp":"123456","deviceId":'),
       }),
     );
   });

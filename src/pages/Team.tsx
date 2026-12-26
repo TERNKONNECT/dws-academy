@@ -31,9 +31,10 @@ const Team = () => {
   const others = records.filter((f) => !isCoreTeam(f.name));
   const leads = FACULTIES.filter((f) => f.available && f.lead);
   const upcoming = FACULTIES.filter((f) => !f.available);
-  const leadPhoto = (lead: string) =>
+  const leadPhoto = (lead: string, own?: string) =>
     records.find((r) => first(r.name) === first(lead))?.avatar ||
-    CORE_TEAM.find((p) => first(p.name) === first(lead))?.photo;
+    CORE_TEAM.find((p) => first(p.name) === first(lead))?.photo ||
+    own;
   const ledBy = (name: string) =>
     leads.filter((f) => first(f.lead) === first(name)).map((f) => f.title);
 
@@ -90,7 +91,7 @@ const Team = () => {
             </div>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-[18px]">
               {leads.map((f) => {
-                const photo = leadPhoto(f.lead!);
+                const photo = leadPhoto(f.lead!, f.leadPhoto);
                 const short = first(f.lead) === "adesuwa" ? "Adesuwa" : f.lead;
                 return (
                   <Link
@@ -99,7 +100,7 @@ const Team = () => {
                     className="flex items-center gap-4 rounded-[22px] bg-[#141414] p-5 text-white transition-colors hover:bg-black"
                   >
                     {photo ? (
-                      <img src={photo} alt="" className="h-16 w-16 flex-none rounded-full object-cover object-[50%_15%]" />
+                      <img src={photo} alt="" className="h-16 w-16 flex-none rounded-full object-cover object-[50%_18%]" />
                     ) : (
                       <span
                         aria-hidden="true"

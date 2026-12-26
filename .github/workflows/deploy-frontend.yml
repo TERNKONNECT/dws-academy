@@ -89,6 +89,15 @@ jobs:
               --content-type "text/html; charset=utf-8" --cache-control "no-cache" --only-show-errors
           done < dist-seo/keys.txt
 
+      # Browser protection settings (security headers), see scripts/apply-security-headers.sh.
+      # If the AWS user may not change CloudFront settings, this step fails on its own
+      # and the website still deploys.
+      - name: Switch on security headers
+        continue-on-error: true
+        env:
+          DISTRIBUTION_ID: ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}
+        run: bash scripts/apply-security-headers.sh
+
       - name: Invalidate CloudFront Cache
         # Invalidate the cache to serve the new content. Change YOUR_DISTRIBUTION_ID to the output from Terraform
         run: |
