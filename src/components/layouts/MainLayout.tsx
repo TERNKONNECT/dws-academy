@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ThemeToggle from "@/components/ThemeToggle";
+import AnnouncementBar from "@/components/AnnouncementBar";
 import { useAuthStore } from "@/stores/authStore";
 import { useToast } from "@/components/ui/use-toast";
 import { newsletterApi } from "@/api/newsletter";
@@ -78,22 +79,7 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Launch banner */}
-      <div className="bg-primary text-primary-foreground text-[13px] font-semibold">
-        <div className="container mx-auto px-4 py-2.5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-center">
-          <span>We're live! Lesson 1 of The Eventpreneur is FREE</span>
-          <span className="hidden sm:inline opacity-50" aria-hidden="true">·</span>
-          <span className="hidden sm:inline">Intake 1 starts 19 January</span>
-          <span className="hidden md:inline opacity-50" aria-hidden="true">·</span>
-          <span className="hidden md:inline">Early-bird ends 12 January</span>
-          <Link
-            to="/free-class"
-            className="rounded-full bg-white px-3.5 py-1 text-xs font-bold text-[#141414] transition-transform hover:-translate-y-0.5"
-          >
-            Take the free class →
-          </Link>
-        </div>
-      </div>
+      <AnnouncementBar />
 
       <header className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-md">
         <div className="container mx-auto px-4 flex h-20 items-center justify-between gap-4">
