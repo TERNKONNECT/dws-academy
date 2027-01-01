@@ -41,8 +41,6 @@ const Webinar = () => {
   };
 
   const hl = "font-serif italic font-bold tracking-normal [background:linear-gradient(transparent_60%,hsl(var(--primary))_60%)]";
-  const dateText = info.date ? `${info.date}${info.time ? `, ${withTimeZone(info.time)}` : ""}` : "January 2027";
-  const hostText = info.host || (info.date ? "To be announced" : "Coming soon");
 
   return (
     <MainLayout>
@@ -137,19 +135,18 @@ const Webinar = () => {
                 ))}
               </ul>
             </section>
-            <dl className="grid grid-cols-1 gap-4 rounded-[20px] bg-[#141414] p-6 text-white sm:grid-cols-3">
-              <div>
-                <dt className="text-[12px] font-extrabold tracking-[0.14em] text-primary">FREE LIVE WEBINAR</dt>
-                <dd className="mt-1.5 text-[20px] font-extrabold">{dateText}</dd>
-              </div>
-              <div>
-                <dt className="text-[12px] font-extrabold tracking-[0.14em] text-primary">DURATION</dt>
-                <dd className="mt-1.5 text-[20px] font-extrabold">45 minutes</dd>
-              </div>
-              <div>
-                <dt className="text-[12px] font-extrabold tracking-[0.14em] text-primary">{info.date ? "HOST" : "DATE & HOST"}</dt>
-                <dd className="mt-1.5 text-[20px] font-extrabold">{hostText}</dd>
-              </div>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-5 rounded-[20px] bg-[#141414] p-6 text-white md:grid-cols-4">
+              {[
+                { label: "DATE", value: info.date || "To be announced" },
+                { label: "TIME", value: info.time ? withTimeZone(info.time) : "To be announced" },
+                { label: "DURATION", value: "45 minutes" },
+                { label: "SPEAKER", value: "Adesuwa Olanrewaju-Dada" },
+              ].map((d) => (
+                <div key={d.label}>
+                  <dt className="text-[12px] font-extrabold tracking-[0.14em] text-primary">{d.label}</dt>
+                  <dd className="mt-1.5 text-[18px] font-extrabold leading-snug md:text-[19px]">{d.value}</dd>
+                </div>
+              ))}
             </dl>
             {!info.date && (
               <p className="text-[15px] text-[#3D3B36]">
